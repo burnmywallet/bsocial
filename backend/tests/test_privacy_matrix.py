@@ -114,15 +114,11 @@ def test_nested_profile_respects_birthday_visibility(client, scenario):
 
 
 def test_revoked_session_is_not_a_viewer(client, scenario):
-    # owner goes back to a public profile with a followers-only birthday, so the
-    # difference between "viewer" and "anonymous" is observable.
-    client.patch(
-        "/api/v1/me/profile",
-        json={"visibility": "public", "birthday_visibility": "followers"},
-        headers=scenario["headers"]["owner"],
-    )
+    # the owner stays private with a followers-only birthday, so "viewer" and
+    # "anonymous" stay distinguishable on both the profile and the follower list.
     follower_headers = scenario["headers"]["follower"]
     assert client.get("/api/v1/users/owner_acc", headers=follower_headers).json()["birthday"] == "1990-01-01"
+    assert client.get("/api/v1/users/owner_acc/followers", headers=follower_headers).status_code == 200
 
     assert client.post("/api/v1/auth/logout", headers=follower_headers).status_code == 200
     after = client.get("/api/v1/users/owner_acc", headers=follower_headers).json()
