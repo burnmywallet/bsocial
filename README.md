@@ -36,11 +36,30 @@ Phases 2–6 (posts, feed, stories, reels, messenger, groups, pages, search, ful
 
 ## Quick start (Docker Compose)
 
-The same three commands work on Linux and, on Windows, inside a WSL 2 shell. See
-[Running on Linux](#running-on-linux) and [Running on Windows](#running-on-windows).
+The same steps apply on Linux and, on Windows, inside a WSL 2 shell. The Windows route is
+proposed rather than tested; see [Running on Linux](#running-on-linux) and
+[Running on Windows](#running-on-windows).
 
 ```bash
-cp .env.example .env          # then set SECRET_KEY
+cp .env.example .env
+```
+
+Then edit `.env` before the first start. Generate a fresh secret, not the placeholder that
+ships in `.env.example`:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+and set these three values in `.env`:
+
+```
+SECRET_KEY=<the value printed above>
+PUBLIC_BASE_URL=http://localhost:8080
+CORS_ORIGINS=http://localhost:8080
+```
+
+```bash
 docker compose up --build
 ```
 
@@ -48,10 +67,18 @@ docker compose up --build
 - API (through the web container's `/api` proxy): **http://localhost:8080/api/v1/health**
 - Interactive API docs: **http://localhost:8080/api/docs** (development only; disabled in production)
 
+`PUBLIC_BASE_URL` is the address the API puts into email verification and password reset
+links, so it has to be the URL a person opens in the browser. `CORS_ORIGINS` matters only
+for cross-origin calls: under Compose the browser talks to one origin, nginx serves the SPA
+and forwards `/api/` to the API, so no cross-origin request is made and CORS is not what
+makes the setup work. `.env.example` ships `http://localhost:5173` for both values because
+that is the local-development origin; set them to `http://localhost:8080` here, or to
+`http://localhost:<WEB_PORT>` if you change the published port.
+
 Only the web container publishes a port. The API container is reachable on the Compose
 network as `api:8000` and nginx forwards `/api/` to it, which keeps a single origin for
-the browser (the refresh cookie stays `SameSite=Lax` and there is no CORS to configure).
-Direct access to `:8000` belongs to local development, not to Compose.
+the browser (the refresh cookie stays `SameSite=Lax`). Direct access to `:8000` belongs to
+local development, not to Compose.
 
 If you need the API port exposed for debugging, add it in a local override file instead
 of editing the tracked compose file:
@@ -75,15 +102,13 @@ accounts. Seeded accounts are real accounts with real credentials.
 
 ## Running on Linux
 
-Docker Compose is the supported path, and the only thing that has to be installed on the
-host: PostgreSQL, the API and the web server all run as containers.
+For this path the host needs Docker Engine with the Compose v2 plugin, plus Git. Everything
+else (PostgreSQL, the API, the web server) runs as containers. If you would rather run the
+services directly, see [Local development](#local-development-without-docker), which has its
+own prerequisites.
 
-**Prerequisites**
-
-- Docker Engine with the Compose v2 plugin. `docker compose version` must print a v2
-  release: the compose file uses the v2 format (top-level `name:`), so the legacy
-  `docker-compose` binary will not read it.
-- Git, and enough memory for PostgreSQL plus the Node build.
+`docker compose version` must print a v2 release: the compose file uses the v2 format
+(top-level `name:`), so the legacy `docker-compose` binary will not read it.
 
 **Steps**
 
@@ -91,7 +116,13 @@ host: PostgreSQL, the API and the web server all run as containers.
 git clone https://github.com/burnmywallet/bsocial.git
 cd bsocial
 cp .env.example .env
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # paste into SECRET_KEY in .env
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # paste into SECRET_KEY
+```
+
+Set `PUBLIC_BASE_URL=http://localhost:8080` and `CORS_ORIGINS=http://localhost:8080` in
+`.env` as described in the quick start, then:
+
+```bash
 docker compose up --build
 ```
 
@@ -100,23 +131,21 @@ The first start does this, in order:
 1. `db` starts PostgreSQL 16 with `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`
    from `.env` (all default to `bsocial`), and gets a healthcheck.
 2. `api` waits for that healthcheck, runs `alembic upgrade head`, then starts uvicorn on
-   port 8000 inside the Compose network.
+   port 8000 inside the Compose network. Migrations are automatic; there is no separate
+   migration step.
 3. `web` builds the SPA and serves it through nginx, which forwards `/api/` to `api:8000`.
 
 Then open **http://localhost:8080**, create the first administrator with the seed command
 above, and sign in.
 
-**Values in `.env` that matter under Compose**
+**Other `.env` values**
 
-- `SECRET_KEY` is required. Compose refuses to start without it
-  (`SECRET_KEY:?Set SECRET_KEY in your .env file`), and the API refuses to run with a
-  value shorter than 32 characters.
-- `PUBLIC_BASE_URL` and `CORS_ORIGINS` must match the address you open in the browser.
-  `.env.example` ships `http://localhost:5173` because that is the local-development
-  origin; under Compose set both to `http://localhost:8080` (or to
-  `http://localhost:<WEB_PORT>` if you change the port).
+- `SECRET_KEY` has no default in the application and Compose requires it to be present
+  (`SECRET_KEY:?Set SECRET_KEY in your .env file`), so an empty value stops the start.
+  Replace the placeholder from `.env.example` with a freshly generated value; do not run
+  with the example text.
 - `DATABASE_URL` from `.env` is not used by Compose: the `api` service builds its own URL
-  from the `POSTGRES_*` values with host `db`. It still matters for local development.
+  from the `POSTGRES_*` values with host `db`. It matters for local development only.
 
 **Data and lifecycle**
 
@@ -126,15 +155,21 @@ docker compose down        # remove the containers, keep the volumes
 docker compose down -v     # remove the containers and both volumes (accounts and uploads are lost)
 ```
 
-Accounts and uploads live in the `db_data` and `media_data` volumes. If port 8080 is
+Accounts and uploads live in the `db_data` and `media_data` named volumes. If port 8080 is
 already in use, set `WEB_PORT=8081` in `.env` and update `PUBLIC_BASE_URL` and
 `CORS_ORIGINS` to match.
 
 ## Local development (without Docker)
 
 Needs Python 3.12, Node 22 (the version CI and the frontend image use) and a PostgreSQL 16
-server. If you do not have one, `python scripts/devdb.py` from `backend/` starts a bundled
-PostgreSQL and prints the `DATABASE_URL` to use.
+server.
+
+From the repository root, create the environment file and a secret first:
+
+```bash
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # set SECRET_KEY in .env
+```
 
 Backend:
 
@@ -142,6 +177,7 @@ Backend:
 cd backend
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+python scripts/devdb.py     # optional: starts a bundled PostgreSQL and prints the DATABASE_URL to use
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
@@ -155,32 +191,31 @@ npm run dev     # http://localhost:5173, proxies /api to :8000
 ```
 
 In this mode the API docs are on **http://localhost:8000/api/docs**, because nothing is
-proxying port 8000.
-
-Emails (verification, password reset) are written to the log and to the `email_outbox` table in development; `GET /api/v1/dev/outbox` lists them and is never mounted in production.
+proxying port 8000. Emails (verification, password reset) are written to the log and to
+the `email_outbox` table in development; `GET /api/v1/dev/outbox` lists them and is never
+mounted in production.
 
 ## Tests
 
 ```bash
 cd backend && pytest -q          # 91 tests against a real PostgreSQL database
 cd frontend && npm test          # Vitest + React Testing Library
-cd frontend && npm run e2e       # Playwright end-to-end (needs the stack running)
 ```
 
 The backend suite starts its own PostgreSQL instance (via `pgserver`) and applies the Alembic migrations, so it exercises the same schema production uses.
 
 ## Running on Windows
 
-Docker Compose inside WSL 2 is the supported path. The containers are Linux containers
-either way, so the Windows route is the same commands as [Running on Linux](#running-on-linux),
-run from a Linux shell.
+**The WSL 2 route below is proposed and has not been tested by the maintainers.** CI and the
+reference development environment are Linux. The containers are Linux containers either
+way, so this is the same set of commands run inside a Linux environment; nothing
+Windows-specific is expected beyond Docker Desktop itself, but treat it as unverified.
 
 1. Install **Docker Desktop** and enable the **WSL 2** backend: Settings → General →
-   "Use the WSL 2 based engine". Install a WSL 2 distribution (Ubuntu) if you do not have
-   one, and make sure Docker Desktop is running before you start.
-2. Keep the repository in the Linux filesystem, for example `~/bsocial`, rather than under
-   `/mnt/c/...`: file watching and volume permissions behave better there.
-3. From the **WSL 2 shell**, follow the Linux steps exactly:
+   "Use the WSL 2 based engine". Install a WSL 2 distribution such as Ubuntu.
+2. Keep the repository inside the Linux filesystem, for example `~/bsocial`, rather than
+   under `/mnt/c/...`; file watching and file permissions behave better there.
+3. From the **WSL 2 shell**, follow [Running on Linux](#running-on-linux) as written:
 
    ```bash
    git clone https://github.com/burnmywallet/bsocial.git ~/bsocial
@@ -190,22 +225,21 @@ run from a Linux shell.
    docker compose up --build
    ```
 
-4. Open **http://localhost:8080** in the Windows browser. WSL 2 forwards localhost, and the
-   web container publishes the port, so no extra Windows firewall rule is needed for the
-   default setup.
+   and set `PUBLIC_BASE_URL` and `CORS_ORIGINS` to `http://localhost:8080` in `.env`, as the
+   Linux section describes.
+
+4. Open **http://localhost:8080** in the Windows browser. WSL 2 usually forwards localhost
+   to the Windows host, so this normally works; if the address does not resolve, use the
+   WSL 2 distribution's own address instead.
 
 **Native PowerShell / CMD without WSL 2 is not supported.** The stack relies on Unix paths
-(`/app/var/media`), bind mounts and shell commands; running it through native Windows Docker
-without the WSL 2 backend leads to permission and path failures that are not supported.
+(`/app/var/media`) and shell commands, and the compose file uses named volumes and
+healthcheck-gated startup; running it through native Windows Docker without the WSL 2
+backend leads to permission and path failures that are not supported.
 
-CI and the reference development environment are Linux, and the Windows instructions are
-the Linux commands run inside WSL 2; nothing Windows-specific is required beyond Docker
-Desktop itself. If a step fails on your machine, please open an issue with the
-`docker compose logs` output.
-
-If you develop without Docker on Windows, use WSL 2 and follow "Local development" inside
-it. The backend tests start their own PostgreSQL, so no Windows-native PostgreSQL install
-is needed.
+If you develop without Docker on Windows, use WSL 2 and follow
+[Local development](#local-development-without-docker) inside it. The backend tests start
+their own PostgreSQL, so no Windows-native PostgreSQL install is needed.
 
 ## Troubleshooting
 
