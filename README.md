@@ -44,8 +44,8 @@ proposed rather than tested; see [Running on Linux](#running-on-linux) and
 cp .env.example .env
 ```
 
-Then edit `.env` before the first start. Generate a fresh secret, not the placeholder that
-ships in `.env.example`:
+Then edit `.env` before the first start. `.env.example` ships an empty `SECRET_KEY`, so
+generate one:
 
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -58,6 +58,11 @@ SECRET_KEY=<the value printed above>
 PUBLIC_BASE_URL=http://localhost:8080
 CORS_ORIGINS=http://localhost:8080
 ```
+
+The API refuses to start with an empty or missing `SECRET_KEY`, with anything shorter than 32
+characters, with a documented placeholder such as `change-me-...`, and with a value that has
+fewer than 16 distinct characters. A generated value passes all four checks; Compose also
+stops before starting the containers when `SECRET_KEY` is empty.
 
 ```bash
 docker compose up --build
@@ -102,7 +107,8 @@ accounts. Seeded accounts are real accounts with real credentials.
 
 ## Running on Linux
 
-For this path the host needs Docker Engine with the Compose v2 plugin, plus Git. Everything
+For this path the host needs Docker Engine with the Compose v2 plugin, Git, and Python 3
+(only to generate the secret below; any random-string generator will do). Everything
 else (PostgreSQL, the API, the web server) runs as containers. If you would rather run the
 services directly, see [Local development](#local-development-without-docker), which has its
 own prerequisites.
@@ -140,10 +146,11 @@ above, and sign in.
 
 **Other `.env` values**
 
-- `SECRET_KEY` has no default in the application and Compose requires it to be present
-  (`SECRET_KEY:?Set SECRET_KEY in your .env file`), so an empty value stops the start.
-  Replace the placeholder from `.env.example` with a freshly generated value; do not run
-  with the example text.
+- `SECRET_KEY` is empty in `.env.example` and has no default in the application. Compose
+  refuses to start without a value (`SECRET_KEY:?Set SECRET_KEY in your .env file`), and the
+  API itself rejects a missing or empty key, anything under 32 characters, a documented
+  placeholder such as `change-me-...`, and a string with fewer than 16 distinct characters.
+  Set the value you generated above.
 - `DATABASE_URL` from `.env` is not used by Compose: the `api` service builds its own URL
   from the `POSTGRES_*` values with host `db`. It matters for local development only.
 
@@ -198,7 +205,7 @@ mounted in production.
 ## Tests
 
 ```bash
-cd backend && pytest -q          # 91 tests against a real PostgreSQL database
+cd backend && pytest -q          # the full backend suite, against a real PostgreSQL database
 cd frontend && npm test          # Vitest + React Testing Library
 ```
 
@@ -215,18 +222,22 @@ Windows-specific is expected beyond Docker Desktop itself, but treat it as unver
    "Use the WSL 2 based engine". Install a WSL 2 distribution such as Ubuntu.
 2. Keep the repository inside the Linux filesystem, for example `~/bsocial`, rather than
    under `/mnt/c/...`; file watching and file permissions behave better there.
-3. From the **WSL 2 shell**, follow [Running on Linux](#running-on-linux) as written:
+3. From the **WSL 2 shell**, follow [Running on Linux](#running-on-linux) as written. In this
+   order: clone, create `.env`, generate the secret, set the three values, then start.
 
    ```bash
    git clone https://github.com/burnmywallet/bsocial.git ~/bsocial
    cd ~/bsocial
    cp .env.example .env
-   python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # paste into SECRET_KEY
-   docker compose up --build
+   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
    ```
 
-   and set `PUBLIC_BASE_URL` and `CORS_ORIGINS` to `http://localhost:8080` in `.env`, as the
-   Linux section describes.
+   Put that value in `SECRET_KEY`, and set `PUBLIC_BASE_URL` and `CORS_ORIGINS` to
+   `http://localhost:8080`, then:
+
+   ```bash
+   docker compose up --build
+   ```
 
 4. Open **http://localhost:8080** in the Windows browser. WSL 2 usually forwards localhost
    to the Windows host, so this normally works; if the address does not resolve, use the
@@ -248,7 +259,7 @@ their own PostgreSQL, so no Windows-native PostgreSQL install is needed.
 | `SECRET_KEY` error on `docker compose up` | Compose refuses to start without a secret | `cp .env.example .env`, set `SECRET_KEY` to a long random string |
 | `502` from `http://localhost:8080/api/...` | API container not healthy yet, or migrations failed | `docker compose logs api`: the api command runs `alembic upgrade head` before uvicorn |
 | Login works but the session drops on refresh | Refresh cookie rejected | Serve over `http://localhost` in development; in production set `REFRESH_COOKIE_SECURE=true` and use HTTPS |
-| `permission denied` on the media volume (Windows) | Bind mount from a Windows path | Use the Compose named volume, or move the repo into the WSL 2 filesystem |
+| Slow builds or `permission denied` on Windows | The repository sits on the Windows filesystem under `/mnt/c` | Move the repository into the WSL 2 filesystem (for example `~/bsocial`) and run Compose from there |
 | Emails never arrive | Development email backend | They are logged and stored in `email_outbox`; read them at `/api/v1/dev/outbox` |
 | `port is already allocated` | 8080 in use | Set `WEB_PORT=8081` in `.env` |
 | `pytest` cannot connect to PostgreSQL | No local server | Run `python scripts/devdb.py` from `backend/` first (starts a bundled PostgreSQL), or point `DATABASE_URL` at your own |
