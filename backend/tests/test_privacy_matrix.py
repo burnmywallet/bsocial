@@ -191,3 +191,27 @@ def test_directory_never_lists_blocked_accounts(client, scenario):
     usernames = {item["username"] for item in listing["items"]}
     assert "blocked_acc" not in usernames
     assert "stranger_acc" in usernames
+
+
+def test_list_access_matrix(client, scenario):
+    # private profile: the owner and an accepted follower may read both lists
+    for viewer in ("owner", "follower"):
+        assert client.get("/api/v1/users/owner_acc/followers", headers=scenario["headers"][viewer]).status_code == 200
+        assert client.get("/api/v1/users/owner_acc/following", headers=scenario["headers"][viewer]).status_code == 200
+    # a signed-in stranger and a blocked account may read neither
+    for viewer in ("stranger", "blocked"):
+        assert client.get("/api/v1/users/owner_acc/followers", headers=scenario["headers"][viewer]).status_code == 403
+        assert client.get("/api/v1/users/owner_acc/following", headers=scenario["headers"][viewer]).status_code == 403
+
+
+def test_block_closes_the_graph_of_a_public_profile(client, scenario):
+    # blocking denies the lists even when the profile itself is public
+    client.patch("/api/v1/me/profile", json={"visibility": "public"}, headers=scenario["headers"]["owner"])
+    blocked_headers = scenario["headers"]["blocked"]
+    assert client.get("/api/v1/users/owner_acc", headers=blocked_headers).json()["restricted"] is True
+    assert client.get("/api/v1/users/owner_acc/followers", headers=blocked_headers).status_code == 403
+    assert client.get("/api/v1/users/owner_acc/following", headers=blocked_headers).status_code == 403
+    # everyone else still reads the public profile and its lists
+    assert client.get("/api/v1/users/owner_acc", headers=scenario["headers"]["stranger"]).json()["restricted"] is False
+    assert client.get("/api/v1/users/owner_acc/followers", headers=scenario["headers"]["stranger"]).status_code == 200
+    assert client.get("/api/v1/users/owner_acc/followers").status_code == 200

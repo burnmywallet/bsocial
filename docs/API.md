@@ -69,8 +69,8 @@ directly with `uvicorn` (local development) serves it on `http://localhost:8000`
 | --- | --- | --- | --- |
 | GET | `/users?q=&limit=&offset=` | optional | Directory; excludes self and blocked accounts |
 | GET | `/users/{username}` | optional | Public profile; `restricted: true` for private profiles |
-| GET | `/users/{username}/followers` | optional | Paginated followers (403 for private profiles) |
-| GET | `/users/{username}/following` | optional | Paginated following |
+| GET | `/users/{username}/followers` | optional | Paginated followers (403 when the profile is private and the viewer is not an accepted follower, or when either side blocks the other) |
+| GET | `/users/{username}/following` | optional | Paginated following (same 403 rule as followers) |
 | POST | `/users/{username}/follow` | Bearer | Follow or create a request |
 | DELETE | `/users/{username}/follow` | Bearer | Unfollow |
 | POST | `/users/{username}/block` | Bearer | Block (removes follows in both directions) |

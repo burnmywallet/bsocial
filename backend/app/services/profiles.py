@@ -34,7 +34,7 @@ def _media_out(media: MediaFile | None) -> MediaOut | None:
     )
 
 
-def build_profile_out(db: Session, user: User, *, include_birthday: bool = True) -> ProfileOut:
+def build_profile_out(db: Session, user: User, *, include_birthday: bool = False) -> ProfileOut:
     profile = user.profile
     avatar = db.get(MediaFile, profile.avatar_media_id) if profile.avatar_media_id else None
     cover = db.get(MediaFile, profile.cover_media_id) if profile.cover_media_id else None
@@ -54,7 +54,7 @@ def build_profile_out(db: Session, user: User, *, include_birthday: bool = True)
 
 
 def me_out(db: Session, user: User) -> MeOut:
-    profile = build_profile_out(db, user)
+    profile = build_profile_out(db, user, include_birthday=True)
     return MeOut(
         id=user.id,
         email=user.email,
@@ -368,7 +368,7 @@ def blocked_users(db: Session, user: User) -> list[UserCard]:
 def export_data(db: Session, user: User) -> dict:
     from app.services import auth as auth_service
 
-    profile = build_profile_out(db, user)
+    profile = build_profile_out(db, user, include_birthday=True)
     followers, _ = followers_of(db, user, user, 1000, 0)
     following, _ = following_of(db, user, user, 1000, 0)
     return {

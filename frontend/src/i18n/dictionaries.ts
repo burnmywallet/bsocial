@@ -158,6 +158,8 @@ export const dictionaries = {
       noFollowing: 'Not following anyone yet.',
       loadFollowers: 'View followers',
       loadFollowing: 'View following',
+      listUnavailable: 'This list is not available',
+      listUnavailableBody: 'The owner limits who can see this list.',
       notFound: 'That profile does not exist.',
     },
     settings: {
@@ -442,6 +444,8 @@ export const dictionaries = {
       noFollowing: 'لا يتابع أحدًا بعد.',
       loadFollowers: 'عرض المتابِعين',
       loadFollowing: 'عرض المتابَعين',
+      listUnavailable: 'هذه القائمة غير متاحة',
+      listUnavailableBody: 'صاحب الحساب يحدّد من يرى هذه القائمة.',
       notFound: 'هذا الملف غير موجود.',
     },
     settings: {

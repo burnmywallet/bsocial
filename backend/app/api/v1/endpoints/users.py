@@ -45,7 +45,7 @@ def profile(username: str, db: DbSession, viewer: OptionalUser) -> PublicUser:
 def followers(username: str, db: DbSession, viewer: OptionalUser, page: PaginationParams) -> Page[UserCard]:
     target = _require(username, db)
     if not profile_service.can_view_profile(db, target, viewer):
-        raise ForbiddenError("This account is private")
+        raise ForbiddenError("You do not have access to this list")
     items, total = profile_service.followers_of(db, target, viewer, page.limit, page.offset)
     return Page(items=items, total=total, limit=page.limit, offset=page.offset,
                 has_more=page.offset + len(items) < total)
@@ -55,7 +55,7 @@ def followers(username: str, db: DbSession, viewer: OptionalUser, page: Paginati
 def following(username: str, db: DbSession, viewer: OptionalUser, page: PaginationParams) -> Page[UserCard]:
     target = _require(username, db)
     if not profile_service.can_view_profile(db, target, viewer):
-        raise ForbiddenError("This account is private")
+        raise ForbiddenError("You do not have access to this list")
     items, total = profile_service.following_of(db, target, viewer, page.limit, page.offset)
     return Page(items=items, total=total, limit=page.limit, offset=page.offset,
                 has_more=page.offset + len(items) < total)

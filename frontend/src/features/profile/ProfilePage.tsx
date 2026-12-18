@@ -33,6 +33,7 @@ export function ProfilePage() {
     queryKey: ['user-list', username, list],
     queryFn: () => (list === 'followers' ? api.users.followers(username) : api.users.following(username)),
     enabled: Boolean(list),
+    retry: false,
   });
 
   const invalidate = async () => {
@@ -62,6 +63,7 @@ export function ProfilePage() {
   }
 
   const isSelf = me?.id === data.id;
+  const listDenied = listQuery.error instanceof ApiError && listQuery.error.status === 403;
   const cover = data.profile?.cover;
   const followLabel =
     data.follow_status === 'pending' ? t('profile.requested') : data.is_following ? t('profile.unfollow') : t('profile.follow');
@@ -131,12 +133,25 @@ export function ProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-4 border-t px-5 py-3 text-xs text-muted">
-          <button type="button" className="hover:text-text" onClick={() => setList('followers')}>
-            <strong className="text-text">{formatNumber(data.followers_count)}</strong> {t('profile.followers')}
-          </button>
-          <button type="button" className="hover:text-text" onClick={() => setList('following')}>
-            <strong className="text-text">{formatNumber(data.following_count)}</strong> {t('profile.following')}
-          </button>
+          {data.restricted ? (
+            <>
+              <span>
+                <strong className="text-text">{formatNumber(data.followers_count)}</strong> {t('profile.followers')}
+              </span>
+              <span>
+                <strong className="text-text">{formatNumber(data.following_count)}</strong> {t('profile.following')}
+              </span>
+            </>
+          ) : (
+            <>
+              <button type="button" className="hover:text-text" onClick={() => setList('followers')}>
+                <strong className="text-text">{formatNumber(data.followers_count)}</strong> {t('profile.followers')}
+              </button>
+              <button type="button" className="hover:text-text" onClick={() => setList('following')}>
+                <strong className="text-text">{formatNumber(data.following_count)}</strong> {t('profile.following')}
+              </button>
+            </>
+          )}
           <span className="flex items-center gap-1">
             <CalendarDays className="h-3.5 w-3.5" />
             {t('profile.joined', { date: formatDate(data.joined_at) })}
@@ -229,15 +244,23 @@ export function ProfilePage() {
         onClose={() => setList(null)}
       >
         {listQuery.isLoading ? <SkeletonCard /> : null}
-        {listQuery.data && listQuery.data.items.length > 0 ? (
+        {listDenied ? (
+          <EmptyState
+            icon={<Lock className="h-5 w-5" />}
+            title={t('profile.listUnavailable')}
+            body={t('profile.listUnavailableBody')}
+          />
+        ) : null}
+        {!listDenied && listQuery.data && listQuery.data.items.length > 0 ? (
           <div className="divide-y">
             {listQuery.data.items.map((item) => (
               <UserRow key={item.id} user={item} isSelf={item.id === me?.id} />
             ))}
           </div>
-        ) : (
-          <EmptyState title={t('profile.noFollowers')} />
-        )}
+        ) : null}
+        {!listDenied && listQuery.data && listQuery.data.items.length === 0 ? (
+          <EmptyState title={list === 'following' ? t('profile.noFollowing') : t('profile.noFollowers')} />
+        ) : null}
       </Modal>
     </div>
   );
