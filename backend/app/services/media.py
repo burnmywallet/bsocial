@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import ValidationError
 from app.models import MediaFile, User
-from app.models.enums import MediaKind, MediaVisibility
+from app.models.enums import MediaKind, MediaVisibility, ProfileVisibility
 
 ALLOWED_SIGNATURES = {
     b"\xff\xd8\xff": "image/jpeg",
@@ -151,6 +151,15 @@ def process_image(data: bytes, kind: MediaKind) -> ProcessedImage:
     )
 
 
+def media_visibility_for(user: User) -> MediaVisibility:
+    """Uploads inherit their owner's visibility; a private account means private media."""
+    return (
+        MediaVisibility.PRIVATE
+        if user.profile.visibility == ProfileVisibility.PRIVATE
+        else MediaVisibility.PUBLIC
+    )
+
+
 def media_url(media: MediaFile | None) -> str | None:
     if media is None or media.deleted_at is not None:
         return None
@@ -174,7 +183,7 @@ def store_image(db: Session, user: User, data: bytes, kind: MediaKind, original_
         width=processed.width,
         height=processed.height,
         checksum=hashlib.sha256(processed.data).hexdigest(),
-        visibility=MediaVisibility.PUBLIC,
+        visibility=media_visibility_for(user),
     )
     db.add(media)
     db.flush()

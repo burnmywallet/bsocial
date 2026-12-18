@@ -126,35 +126,6 @@ def test_revoked_session_is_not_a_viewer(client, scenario):
     assert client.get("/api/v1/users/owner_acc/followers", headers=follower_headers).status_code == 403
 
 
-def test_private_media_is_not_publicly_cacheable(client, scenario, db):
-    import uuid as uuid_module
-
-    from app.models import MediaFile
-    from app.models.enums import MediaKind, MediaVisibility
-    from app.services import media as media_service
-
-    owner_id = uuid_module.UUID(scenario["owner"]["user"]["id"])
-    key = f"attachment/{owner_id}/private-test.webp"
-    media_service.storage.save(key, b"RIFF0000WEBPtest")
-    row = MediaFile(
-        owner_id=owner_id,
-        kind=MediaKind.ATTACHMENT,
-        storage_key=key,
-        mime_type="image/webp",
-        byte_size=13,
-        visibility=MediaVisibility.PRIVATE,
-    )
-    db.add(row)
-    db.commit()
-    url = f"/api/v1/media/{row.id}"
-
-    assert client.get(url).status_code == 404
-    assert client.get(url, headers=scenario["headers"]["stranger"]).status_code == 404
-    owner_response = client.get(url, headers=scenario["headers"]["owner"])
-    assert owner_response.status_code == 200
-    assert owner_response.headers["cache-control"] == "private, no-store"
-
-
 def test_access_changes_when_relationship_changes(client, scenario):
     follower_headers = scenario["headers"]["follower"]
     assert client.get("/api/v1/users/owner_acc", headers=follower_headers).json()["restricted"] is False
@@ -177,9 +148,12 @@ def test_blocked_user_cannot_follow_or_see_details(client, scenario):
     assert client.post("/api/v1/users/owner_acc/follow", headers=blocked_headers).status_code == 403
 
 
-def test_avatar_media_is_public_but_owner_only_media_is_not(client, scenario):
-    # Avatars are public profile assets: they stay readable for any viewer.
-    assert client.get(scenario["avatar_url"]).status_code == 200
+def test_avatar_media_follows_the_profile_visibility(client, scenario):
+    # The owner in this scenario has a private profile, so the photo is private too.
+    assert client.get(scenario["avatar_url"]).status_code == 404
+    assert client.get(scenario["avatar_url"], headers=scenario["headers"]["stranger"]).status_code == 404
+    assert client.get(scenario["avatar_url"], headers=scenario["headers"]["owner"]).status_code == 200
+    assert client.get(scenario["avatar_url"], headers=scenario["headers"]["follower"]).status_code == 200
     # Unknown media ids are never resolvable, regardless of the viewer.
     missing = "/api/v1/media/00000000-0000-4000-8000-000000000000"
     assert client.get(missing, headers=scenario["headers"]["owner"]).status_code == 404

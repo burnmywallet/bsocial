@@ -10,8 +10,15 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError
 from app.core.security import verify_password
-from app.models import Block, Follow, MediaFile, User
-from app.models.enums import AudienceVisibility, FollowStatus, ProfileVisibility, UserStatus
+from app.models import Block, EmailToken, Follow, MediaFile, RefreshToken, TwoFactorBackupCode, User
+from app.models.enums import (
+    AudienceVisibility,
+    FollowStatus,
+    MediaVisibility,
+    ProfileVisibility,
+    UserRole,
+    UserStatus,
+)
 from app.schemas.user import MediaOut, MeOut, ProfileOut, PublicUser, UserCard
 from app.services import audit
 from app.services import media as media_service
@@ -91,24 +98,6 @@ def is_blocked_between(db: Session, a: uuid.UUID, b: uuid.UUID) -> bool:
     ) > 0
 
 
-def can_view_profile(db: Session, target: User, viewer: User | None) -> bool:
-    """Single decision point: may this viewer see a profile's private details?
-
-    Anonymous viewers never can, blocked relationships always deny, and a private
-    profile only opens to an accepted follower.
-    """
-    if viewer is not None and viewer.id == target.id:
-        return True
-    if viewer is not None and is_blocked_between(db, viewer.id, target.id):
-        return False
-    if target.profile.visibility == ProfileVisibility.PUBLIC:
-        return True
-    if viewer is None:
-        return False
-    follow = _follow_row(db, viewer.id, target.id)
-    return follow is not None and follow.status == FollowStatus.ACCEPTED
-
-
 def followers_count(db: Session, user_id: uuid.UUID) -> int:
     return int(
         db.scalar(
@@ -147,6 +136,47 @@ def card_for(db: Session, user: User, viewer: User | None) -> UserCard:
         follows_you=follows_you,
         is_private=user.profile.visibility == ProfileVisibility.PRIVATE,
     )
+
+
+def can_view_profile(db: Session, target: User, viewer: User | None) -> bool:
+    """The single place that decides whether a viewer may see a profile.
+
+    Deny by default: an account that is not active does not exist for anyone but an
+    administrator, a private profile is visible only to the owner and accepted
+    followers, and a block cuts access in both directions.
+    """
+    if viewer is not None and viewer.id == target.id:
+        return True
+    if viewer is not None and viewer.role == UserRole.ADMIN:
+        return True
+    if target.status != UserStatus.ACTIVE:
+        return False
+    if viewer is not None and is_blocked_between(db, viewer.id, target.id):
+        return False
+    if target.profile.visibility == ProfileVisibility.PUBLIC:
+        return True
+    if viewer is None:
+        return False
+    row = _follow_row(db, viewer.id, target.id)
+    return row is not None and row.status == FollowStatus.ACCEPTED
+
+
+def media_visibility_for(user: User) -> MediaVisibility:
+    """Uploads inherit the account's visibility: private account, private media."""
+    return (
+        MediaVisibility.PRIVATE
+        if user.profile.visibility == ProfileVisibility.PRIVATE
+        else MediaVisibility.PUBLIC
+    )
+
+
+def sync_media_visibility(db: Session, user: User) -> None:
+    target = media_visibility_for(user)
+    for media in db.scalars(
+        select(MediaFile).where(MediaFile.owner_id == user.id, MediaFile.deleted_at.is_(None))
+    ):
+        media.visibility = target
+    db.flush()
 
 
 def public_user(db: Session, target: User, viewer: User | None) -> PublicUser:
@@ -206,6 +236,8 @@ def update_profile(db: Session, user: User, payload: dict, *, ip: str | None = N
         if getattr(profile, field) != value:
             setattr(profile, field, value)
             changed[field] = str(value)
+    if "visibility" in changed:
+        sync_media_visibility(db, user)
     if changed:
         audit.record(db, action="profile.updated", actor_id=user.id, target_type="user", target_id=user.id,
                      metadata={"fields": sorted(changed)}, ip_address=ip, user_agent=user_agent)
@@ -424,6 +456,22 @@ def delete_account(db: Session, user: User, password: str, confirm: str) -> None
     if confirm.strip().lower() != user.username:
         raise ValidationError("Type your username exactly to confirm deletion")
     auth_service.revoke_all_sessions(db, user, reason="account_deleted")
+    # Relationships and credentials must not outlive the account: otherwise other
+    # accounts keep a "deleted_xxx" user in their followers or block lists.
+    for row in db.scalars(
+        select(Follow).where(or_(Follow.follower_id == user.id, Follow.following_id == user.id))
+    ):
+        db.delete(row)
+    for block_row in db.scalars(
+        select(Block).where(or_(Block.blocker_id == user.id, Block.blocked_id == user.id))
+    ):
+        db.delete(block_row)
+    for email_token in db.scalars(select(EmailToken).where(EmailToken.user_id == user.id)):
+        db.delete(email_token)
+    for refresh_token in db.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id)):
+        db.delete(refresh_token)
+    for code in db.scalars(select(TwoFactorBackupCode).where(TwoFactorBackupCode.user_id == user.id)):
+        db.delete(code)
     profile = user.profile
     for media_id in (profile.avatar_media_id, profile.cover_media_id):
         if media_id:

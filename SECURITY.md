@@ -11,7 +11,7 @@ Email **security@burnmywallet.dev** with a description, reproduction steps and t
 - **Cookies:** refresh cookie is `httpOnly`, `SameSite=Lax`, scoped to `/api/v1/auth`, and cookie-based refresh requires the `X-CSRF: 1` header.
 - **Two-factor:** TOTP with an encrypted secret plus eight single-use hashed backup codes.
 - **Authorisation:** every protected route re-loads the user and session from the database; roles are checked server-side (`require_roles`). The client never decides permissions.
-- **Privacy:** a single `public_user` function decides what a viewer may see; private media returns 404 rather than 403 so existence is not confirmed.
+- **Privacy:** a single `can_view_profile` function decides what a viewer may see, and the media endpoint uses the same function, so a private account's photos are as private as its profile. Non-active accounts (banned, suspended, deactivated, deleted) return 404 to everyone but administrators. Denied reads return 404 rather than 403 so existence is not confirmed.
 - **Input:** Pydantic validation on every request; SQLAlchemy parameterised queries only.
 - **Uploads:** magic-byte validation, size and pixel caps, re-encode to WebP, server-generated filenames, no original bytes served.
 - **Abuse:** per-IP and per-user rate limits on login, registration, reset, uploads and global API traffic; account lockout after five failed sign-ins.

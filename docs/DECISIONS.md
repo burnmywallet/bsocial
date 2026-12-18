@@ -66,6 +66,26 @@ Soft deletion with anonymisation: username becomes `deleted_<id-prefix>`, email 
 
 One Compose file: `db` (PostgreSQL 16), `api` (uvicorn), `web` (nginx serving the built SPA and proxying `/api`). Same origin in production removes CORS from the picture and lets the refresh cookie stay `SameSite=Lax`.
 
+## D16 — Media visibility follows the account, deny by default
+
+Uploads inherit their owner's visibility (`private` account → `private` media), and the
+media endpoint asks the single `can_view_profile` function before serving a byte. This
+closed a real hole: an avatar uploaded by a private account was readable by anyone holding
+the URL, because media had a visibility column that nothing ever set.
+
+Two supporting rules came with it:
+
+- **Non-active accounts do not exist.** A banned, suspended, deactivated or deleted account
+  returns 404 from every public user endpoint, including followers lists, for everyone but
+  an administrator. Enumerating accounts by status is not a feature.
+- **Deletion takes its relationships with it.** Deleting an account removes its follow
+  rows, block rows, sessions, refresh tokens, email tokens and 2FA codes, so no other
+  account is left pointing at a `deleted_xxx` ghost.
+
+Cache headers follow the same decision: public-profile media stays `immutable`, anything
+served from a private context is `private, no-store`, so a shared cache can never hold
+private content.
+
 ## Open questions for the owner
 
 - Domain and public URL for production (affects `PUBLIC_BASE_URL`, cookie security flags and email links).
