@@ -6,6 +6,7 @@ Email **security@burnmywallet.dev** with a description, reproduction steps and t
 
 ## What Bsocial already does
 
+- **Secrets:** `SECRET_KEY` has no default and the app refuses placeholder values (documented example strings) at startup; `.env.example` ships it empty so Compose stops before running with a public key.
 - **Passwords:** scrypt (N=2^14, r=8, p=1) with a 16-byte random salt; policy enforced server-side.
 - **Tokens:** 15-minute HS256 access tokens; opaque refresh tokens stored only as SHA-256 hashes, rotated on every use, with replay detection that revokes the whole session family.
 - **Cookies:** refresh cookie is `httpOnly`, `SameSite=Lax`, scoped to `/api/v1/auth`, and cookie-based refresh requires the `X-CSRF: 1` header.

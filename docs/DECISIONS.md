@@ -86,6 +86,16 @@ Cache headers follow the same decision: public-profile media stays `immutable`, 
 served from a private context is `private, no-store`, so a shared cache can never hold
 private content.
 
+## D17 — Placeholder secrets are rejected at startup
+
+`SECRET_KEY` is required (no default) **and** validated against the placeholders that
+appear in documentation: `change-me`, `changeme`, `insecure`, `dev-only`, `placeholder`,
+`your-secret`, `example-secret`, `please-change`, `replace-me`, plus a minimum character
+variety check. A 33-character placeholder passes a length check while being public
+knowledge — the app would start with a signing key anyone can forge tokens and decrypt
+stored TOTP secrets with. `.env.example` now ships `SECRET_KEY=` empty, so Compose's
+`${SECRET_KEY:?}` refuses to start until a real value is generated.
+
 ## Open questions for the owner
 
 - Domain and public URL for production (affects `PUBLIC_BASE_URL`, cookie security flags and email links).

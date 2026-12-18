@@ -76,6 +76,38 @@ class Settings(BaseSettings):
     log_json: bool = True
     seed_admin_email: str = ""
 
+    @field_validator("secret_key")
+    @classmethod
+    def _reject_placeholder_secret(cls, value: str) -> str:
+        """Refuse secrets that are published in documentation or example files.
+
+        A placeholder that satisfies the length check is worse than no secret at all:
+        it looks configured while anyone can forge tokens with it.
+        """
+        cleaned = value.strip()
+        lowered = cleaned.lower()
+        markers = (
+            "change-me",
+            "changeme",
+            "change_me",
+            "insecure",
+            "dev-only",
+            "dev_only",
+            "placeholder",
+            "your-secret",
+            "example-secret",
+            "please-change",
+            "replace-me",
+        )
+        if any(marker in lowered for marker in markers):
+            raise ValueError(
+                "SECRET_KEY looks like a placeholder. Generate one with: "
+                'python -c "import secrets; print(secrets.token_urlsafe(48))"'
+            )
+        if len(set(cleaned)) < 16:
+            raise ValueError("SECRET_KEY has too little variety to be a real random secret")
+        return cleaned
+
     @field_validator("cors_origins", "trusted_hosts", mode="before")
     @classmethod
     def _split_list(cls, value):
