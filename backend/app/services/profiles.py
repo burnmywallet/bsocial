@@ -34,7 +34,7 @@ def _media_out(media: MediaFile | None) -> MediaOut | None:
     )
 
 
-def build_profile_out(db: Session, user: User) -> ProfileOut:
+def build_profile_out(db: Session, user: User, *, include_birthday: bool = True) -> ProfileOut:
     profile = user.profile
     avatar = db.get(MediaFile, profile.avatar_media_id) if profile.avatar_media_id else None
     cover = db.get(MediaFile, profile.cover_media_id) if profile.cover_media_id else None
@@ -44,7 +44,7 @@ def build_profile_out(db: Session, user: User) -> ProfileOut:
         location=profile.location,
         website=profile.website,
         gender=profile.gender,
-        birthday=profile.birthday,
+        birthday=profile.birthday if include_birthday else None,
         birthday_visibility=profile.birthday_visibility,
         visibility=profile.visibility,
         verification_status=profile.verification_status,
@@ -89,6 +89,24 @@ def is_blocked_between(db: Session, a: uuid.UUID, b: uuid.UUID) -> bool:
         )
         or 0
     ) > 0
+
+
+def can_view_profile(db: Session, target: User, viewer: User | None) -> bool:
+    """Single decision point: may this viewer see a profile's private details?
+
+    Anonymous viewers never can, blocked relationships always deny, and a private
+    profile only opens to an accepted follower.
+    """
+    if viewer is not None and viewer.id == target.id:
+        return True
+    if viewer is not None and is_blocked_between(db, viewer.id, target.id):
+        return False
+    if target.profile.visibility == ProfileVisibility.PUBLIC:
+        return True
+    if viewer is None:
+        return False
+    follow = _follow_row(db, viewer.id, target.id)
+    return follow is not None and follow.status == FollowStatus.ACCEPTED
 
 
 def followers_count(db: Session, user_id: uuid.UUID) -> int:
@@ -137,22 +155,22 @@ def public_user(db: Session, target: User, viewer: User | None) -> PublicUser:
     blocked = is_blocked_between(db, viewer.id, target.id) if viewer else False
     is_self = viewer is not None and viewer.id == target.id
     accepted_follower = follow is not None and follow.status == FollowStatus.ACCEPTED
-    can_see_details = is_self or target.profile.visibility == ProfileVisibility.PUBLIC or accepted_follower
-    if blocked and not is_self:
-        can_see_details = False
+    can_see_details = can_view_profile(db, target, viewer)
+
+    birthday_visible = (
+        is_self
+        or target.profile.birthday_visibility == AudienceVisibility.PUBLIC
+        or (target.profile.birthday_visibility == AudienceVisibility.FOLLOWERS and accepted_follower)
+    )
 
     profile = None
     bio = location = website = birthday = None
     if can_see_details:
-        profile = build_profile_out(db, target)
+        profile = build_profile_out(db, target, include_birthday=birthday_visible)
         bio = target.profile.bio
         location = target.profile.location
         website = target.profile.website
-        if (
-            is_self
-            or target.profile.birthday_visibility == AudienceVisibility.PUBLIC
-            or (target.profile.birthday_visibility == AudienceVisibility.FOLLOWERS and accepted_follower)
-        ):
+        if birthday_visible:
             birthday = target.profile.birthday
 
     return PublicUser(

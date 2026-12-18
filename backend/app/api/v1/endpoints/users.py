@@ -44,8 +44,7 @@ def profile(username: str, db: DbSession, viewer: OptionalUser) -> PublicUser:
 @router.get("/{username}/followers", response_model=Page[UserCard])
 def followers(username: str, db: DbSession, viewer: OptionalUser, page: PaginationParams) -> Page[UserCard]:
     target = _require(username, db)
-    public = profile_service.public_user(db, target, viewer)
-    if public.restricted and viewer is not None and viewer.id != target.id:
+    if not profile_service.can_view_profile(db, target, viewer):
         raise ForbiddenError("This account is private")
     items, total = profile_service.followers_of(db, target, viewer, page.limit, page.offset)
     return Page(items=items, total=total, limit=page.limit, offset=page.offset,
@@ -55,8 +54,7 @@ def followers(username: str, db: DbSession, viewer: OptionalUser, page: Paginati
 @router.get("/{username}/following", response_model=Page[UserCard])
 def following(username: str, db: DbSession, viewer: OptionalUser, page: PaginationParams) -> Page[UserCard]:
     target = _require(username, db)
-    public = profile_service.public_user(db, target, viewer)
-    if public.restricted and viewer is not None and viewer.id != target.id:
+    if not profile_service.can_view_profile(db, target, viewer):
         raise ForbiddenError("This account is private")
     items, total = profile_service.following_of(db, target, viewer, page.limit, page.offset)
     return Page(items=items, total=total, limit=page.limit, offset=page.offset,

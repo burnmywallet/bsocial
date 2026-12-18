@@ -88,9 +88,75 @@ def test_anonymous_viewer_is_restricted(client, scenario):
     body = client.get("/api/v1/users/owner_acc").json()
     assert body["restricted"] is True
     assert body["bio"] is None
-    # an anonymous visitor still cannot enumerate a private profile's followers
-    assert client.get("/api/v1/users/owner_acc/followers").status_code == 200
-    assert client.get("/api/v1/users/owner_acc/followers").json()["total"] == 1
+    assert body["profile"] is None
+    # an anonymous visitor cannot enumerate a private profile's followers either
+    assert client.get("/api/v1/users/owner_acc/followers").status_code == 403
+    assert client.get("/api/v1/users/owner_acc/following").status_code == 403
+
+
+def test_nested_profile_respects_birthday_visibility(client, scenario):
+    # public profile, birthday limited to followers: the nested profile object
+    # must not become a second, looser path to the same field.
+    client.patch(
+        "/api/v1/me/profile",
+        json={"visibility": "public", "birthday_visibility": "private"},
+        headers=scenario["headers"]["owner"],
+    )
+    for viewer in ("follower", "stranger"):
+        body = client.get("/api/v1/users/owner_acc", headers=scenario["headers"][viewer]).json()
+        assert body["profile"] is not None
+        assert body["birthday"] is None
+        assert body["profile"]["birthday"] is None
+    anonymous = client.get("/api/v1/users/owner_acc").json()
+    assert anonymous["profile"]["birthday"] is None
+    mine = client.get("/api/v1/users/owner_acc", headers=scenario["headers"]["owner"]).json()
+    assert mine["profile"]["birthday"] == "1990-01-01"
+
+
+def test_revoked_session_is_not_a_viewer(client, scenario):
+    # owner goes back to a public profile with a followers-only birthday, so the
+    # difference between "viewer" and "anonymous" is observable.
+    client.patch(
+        "/api/v1/me/profile",
+        json={"visibility": "public", "birthday_visibility": "followers"},
+        headers=scenario["headers"]["owner"],
+    )
+    follower_headers = scenario["headers"]["follower"]
+    assert client.get("/api/v1/users/owner_acc", headers=follower_headers).json()["birthday"] == "1990-01-01"
+
+    assert client.post("/api/v1/auth/logout", headers=follower_headers).status_code == 200
+    after = client.get("/api/v1/users/owner_acc", headers=follower_headers).json()
+    assert after["birthday"] is None
+    assert client.get("/api/v1/users/owner_acc/followers", headers=follower_headers).status_code == 403
+
+
+def test_private_media_is_not_publicly_cacheable(client, scenario, db):
+    import uuid as uuid_module
+
+    from app.models import MediaFile
+    from app.models.enums import MediaKind, MediaVisibility
+    from app.services import media as media_service
+
+    owner_id = uuid_module.UUID(scenario["owner"]["user"]["id"])
+    key = f"attachment/{owner_id}/private-test.webp"
+    media_service.storage.save(key, b"RIFF0000WEBPtest")
+    row = MediaFile(
+        owner_id=owner_id,
+        kind=MediaKind.ATTACHMENT,
+        storage_key=key,
+        mime_type="image/webp",
+        byte_size=13,
+        visibility=MediaVisibility.PRIVATE,
+    )
+    db.add(row)
+    db.commit()
+    url = f"/api/v1/media/{row.id}"
+
+    assert client.get(url).status_code == 404
+    assert client.get(url, headers=scenario["headers"]["stranger"]).status_code == 404
+    owner_response = client.get(url, headers=scenario["headers"]["owner"])
+    assert owner_response.status_code == 200
+    assert owner_response.headers["cache-control"] == "private, no-store"
 
 
 def test_access_changes_when_relationship_changes(client, scenario):

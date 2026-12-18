@@ -68,9 +68,14 @@ def get_optional_user(request: Request, db: DbSession) -> User | None:
     try:
         payload = decode_jwt(token, expected_type="access")
         user = db.get(User, uuid.UUID(payload["sub"]))
+        sid = payload.get("sid")
+        session = db.get(UserSession, uuid.UUID(sid)) if sid else None
     except Exception:  # noqa: BLE001 - optional auth never raises
         return None
     if user is None or user.status != UserStatus.ACTIVE:
+        return None
+    # A revoked session is not a viewer: same rule as get_auth_context (D2).
+    if session is None or session.revoked_at is not None:
         return None
     return user
 

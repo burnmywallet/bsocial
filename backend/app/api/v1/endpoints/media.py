@@ -33,8 +33,8 @@ def get_media(
     path = media_service.storage.path(key)
     if not path.exists():
         raise NotFoundError("Media not found")
-    return FileResponse(
-        path,
-        media_type=media.mime_type,
-        headers={"cache-control": "public, max-age=31536000, immutable"},
-    )
+    if media.visibility == MediaVisibility.PRIVATE:
+        cache_headers = {"cache-control": "private, no-store", "vary": "authorization"}
+    else:
+        cache_headers = {"cache-control": "public, max-age=31536000, immutable"}
+    return FileResponse(path, media_type=media.mime_type, headers=cache_headers)
