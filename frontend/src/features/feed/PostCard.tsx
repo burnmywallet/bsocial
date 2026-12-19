@@ -224,7 +224,6 @@ export function PostCard({
             className={cn('gap-1.5', reaction && 'text-[color:var(--primary)]')}
             onClick={() => (pickerOpen ? closePicker() : setPickerOpen(true))}
             aria-expanded={pickerOpen}
-            aria-haspopup="true"
             aria-label={reaction ? t(`feed.reaction.${reaction}`) : t('feed.react')}
           >
             {reaction ? (
