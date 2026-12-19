@@ -29,8 +29,22 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # A sticker-only post cannot survive the old rule, so its sticker goes first.
-    op.execute("UPDATE posts SET sticker_id = NULL WHERE length(body) = 0")
+    """Undo the column, but never by quietly rewriting somebody's post.
+
+    The old rule cannot represent a post whose only content is a sticker, so this stops
+    before touching any data: the constraint goes, sticker-only posts are counted, and if
+    there are any the migration fails with their number so an operator can decide what to
+    do with them. The transaction rolls back, so a refused downgrade changes nothing.
+    """
     op.drop_constraint(CONSTRAINT, "posts", type_="check")
+    sticker_only = op.get_bind().execute(
+        sa.text("SELECT count(*) FROM posts WHERE length(body) = 0 AND sticker_id IS NOT NULL")
+    ).scalar_one()
+    if sticker_only:
+        raise RuntimeError(
+            f"Downgrade stopped: {sticker_only} row(s) in posts are a sticker with no text, "
+            "which the pre-sticker schema cannot store. Give them text or delete them, then run "
+            "the downgrade again. Nothing was changed."
+        )
     op.create_check_constraint(CONSTRAINT, "posts", "length(body) > 0")
     op.drop_column("posts", "sticker_id")

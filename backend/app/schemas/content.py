@@ -40,7 +40,7 @@ class PostCreate(BaseModel):
         return value.strip()
 
     @model_validator(mode="after")
-    def _needs_words_or_a_sticker(self) -> "PostCreate":
+    def _needs_words_or_a_sticker(self) -> PostCreate:
         # A sticker on its own is a post; anything else still needs words.
         if not self.body and not self.sticker_id:
             raise ValueError("A post needs some text")
