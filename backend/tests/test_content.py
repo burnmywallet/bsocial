@@ -212,14 +212,50 @@ def test_reaction_lifecycle(client, user, second_user):
     headers = auth_headers(second_user["access_token"])
     added = client.put(f"/api/v1/posts/{post['id']}/reaction", json={"kind": "love"}, headers=headers)
     assert added.status_code == 200, added.text
-    assert added.json() == {"reaction_count": 1, "my_reaction": "love"}
+    assert added.json() == {
+        "reaction_count": 1,
+        "my_reaction": "love",
+        "reaction_counts": {"love": 1},
+    }
 
     changed = client.put(f"/api/v1/posts/{post['id']}/reaction", json={"kind": "like"}, headers=headers)
-    assert changed.json() == {"reaction_count": 1, "my_reaction": "like"}
+    assert changed.json() == {
+        "reaction_count": 1,
+        "my_reaction": "like",
+        "reaction_counts": {"like": 1},
+    }
 
     removed = client.delete(f"/api/v1/posts/{post['id']}/reaction", headers=headers)
     assert removed.status_code == 200
-    assert removed.json() == {"reaction_count": 0, "my_reaction": None}
+    assert removed.json() == {"reaction_count": 0, "my_reaction": None, "reaction_counts": {}}
+
+
+def test_reactions_are_tallied_per_kind(client, user, second_user):
+    post = _post(client, user)
+    second = auth_headers(second_user["access_token"])
+    third = register_user(client)
+    third_headers = auth_headers(third["access_token"])
+
+    client.put(f"/api/v1/posts/{post['id']}/reaction", json={"kind": "love"}, headers=second)
+    summary = client.put(
+        f"/api/v1/posts/{post['id']}/reaction", json={"kind": "love"}, headers=third_headers
+    ).json()
+    assert summary["reaction_counts"] == {"love": 2}
+    assert summary["reaction_count"] == 2
+
+    # A different kind is its own tally, and changing a reaction moves it.
+    summary = client.put(
+        f"/api/v1/posts/{post['id']}/reaction", json={"kind": "haha"}, headers=third_headers
+    ).json()
+    assert summary["reaction_counts"] == {"love": 1, "haha": 1}
+    assert summary["reaction_count"] == 2
+
+    # The feed carries the tallies too, so a post renders without a second request.
+    feed = client.get("/api/v1/feed?scope=discover", headers=second).json()
+    card = next(item for item in feed["items"] if item["id"] == post["id"])
+    assert card["reaction_counts"] == {"love": 1, "haha": 1}
+    assert card["reaction_count"] == 2
+    assert card["my_reaction"] == "love"
 
 
 def test_removing_a_missing_reaction_is_404(client, user, second_user):

@@ -415,6 +415,7 @@ export interface Post {
   source: PostSource | null;
   media: Media[];
   reaction_count: number;
+  reaction_counts: Partial<Record<ReactionKind, number>>;
   comment_count: number;
   my_reaction: ReactionKind | null;
   saved: boolean;
@@ -450,6 +451,7 @@ export interface CommentPage {
 export interface ReactionSummary {
   reaction_count: number;
   my_reaction: ReactionKind | null;
+  reaction_counts: Partial<Record<ReactionKind, number>>;
 }
 
 export interface FriendRequest {

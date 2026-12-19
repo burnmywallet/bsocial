@@ -75,6 +75,7 @@ class PostOut(BaseModel):
     source: PostSource | None = None
     media: list[MediaOut]
     reaction_count: int
+    reaction_counts: dict[ReactionKind, int] = Field(default_factory=dict)
     comment_count: int
     my_reaction: ReactionKind | None
     saved: bool
@@ -95,6 +96,9 @@ class ReactionRequest(BaseModel):
 class ReactionSummary(BaseModel):
     reaction_count: int
     my_reaction: ReactionKind | None
+    # Per-kind tallies, so a client can show what people actually picked without
+    # another round trip. Only kinds that were used appear.
+    reaction_counts: dict[ReactionKind, int] = Field(default_factory=dict)
 
 
 class CommentCreate(BaseModel):

@@ -169,7 +169,11 @@ def test_like_and_comment_reach_the_author(client, user, second_user):
 
     like = client.put(f"/api/v1/reels/{reel['id']}/reaction", json={"kind": "love"}, headers=headers)
     assert like.status_code == 200, like.text
-    assert like.json() == {"reaction_count": 1, "my_reaction": "love"}
+    assert like.json() == {
+        "reaction_count": 1,
+        "my_reaction": "love",
+        "reaction_counts": {"love": 1},
+    }
 
     comment = client.post(f"/api/v1/reels/{reel['id']}/comments", json={"body": "nice"}, headers=headers)
     assert comment.status_code == 201, comment.text
@@ -188,6 +192,7 @@ def test_like_and_comment_reach_the_author(client, user, second_user):
     assert client.delete(f"/api/v1/reels/{reel['id']}/reaction", headers=headers).json() == {
         "reaction_count": 0,
         "my_reaction": None,
+        "reaction_counts": {},
     }
 
 

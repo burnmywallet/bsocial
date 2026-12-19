@@ -10,7 +10,8 @@ import { useI18n } from '@/i18n';
 import { ReportDialog } from '@/features/moderation/ReportDialog';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
-import type { Post } from '@/lib/types';
+import type { Post, ReactionKind } from '@/lib/types';
+import { REACTION_GLYPHS, REACTION_KINDS } from './reactions';
 import { CommentThread } from './CommentThread';
 
 const visibilityIcon = {
@@ -34,15 +35,23 @@ export function PostCard({
   const toast = useToast();
   const queryClient = useQueryClient();
   const [openComments, setOpenComments] = useState(false);
-  const [reaction, setReaction] = useState(post.my_reaction);
-  const [reactionCount, setReactionCount] = useState(post.reaction_count);
+  const [reaction, setReaction] = useState<ReactionKind | null>(post.my_reaction);
+  const [reactionCounts, setReactionCounts] = useState<Partial<Record<ReactionKind, number>>>(
+    post.reaction_counts ?? {},
+  );
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [saved, setSaved] = useState(post.saved);
+  const reactionCount = REACTION_KINDS.reduce((total, kind) => total + (reactionCounts[kind] ?? 0), 0);
 
   const react = useMutation({
-    mutationFn: () => (reaction ? api.content.unreact(post.id) : api.content.react(post.id, 'like')),
+    // Picking the kind you already have takes it back, so one control covers both
+    // reacting and undoing without a separate toggle.
+    mutationFn: (kind: ReactionKind) =>
+      reaction === kind ? api.content.unreact(post.id) : api.content.react(post.id, kind),
     onSuccess: (summary) => {
       setReaction(summary.my_reaction);
-      setReactionCount(summary.reaction_count);
+      setReactionCounts(summary.reaction_counts ?? {});
+      setPickerOpen(false);
     },
     onError: () => toast.push(t('feed.genericError'), 'error'),
   });
@@ -152,16 +161,63 @@ export function PostCard({
         </div>
       ) : null}
 
+      {reactionCount > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {REACTION_KINDS.filter((kind) => (reactionCounts[kind] ?? 0) > 0).map((kind) => (
+            <span
+              key={kind}
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted"
+            >
+              <span aria-hidden>{REACTION_GLYPHS[kind]}</span>
+              {reactionCounts[kind]}
+              <span className="sr-only">{t(`feed.reaction.${kind}`)}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {pickerOpen ? (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-1 rounded-xl border bg-surface-2 p-1"
+          role="group"
+          aria-label={t('feed.reaction.picker')}
+        >
+          {REACTION_KINDS.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => react.mutate(kind)}
+              aria-label={t(`feed.reaction.${kind}`)}
+              aria-pressed={reaction === kind}
+              className={cn(
+                'rounded-lg px-2 py-1 text-lg leading-none transition-transform hover:scale-110 focus-visible:scale-110',
+                reaction === kind && 'bg-surface',
+              )}
+            >
+              <span aria-hidden>{REACTION_GLYPHS[kind]}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <footer className="mt-3 flex flex-wrap items-center gap-1 border-t pt-2">
         <Button
           size="sm"
           variant="ghost"
           className={cn('gap-1.5', reaction && 'text-[color:var(--primary)]')}
-          onClick={() => react.mutate()}
-          aria-pressed={Boolean(reaction)}
+          onClick={() => setPickerOpen((open) => !open)}
+          aria-expanded={pickerOpen}
+          aria-haspopup="true"
+          aria-label={reaction ? t(`feed.reaction.${reaction}`) : t('feed.react')}
         >
-          <Heart className={cn('h-4 w-4', reaction && 'fill-current')} />
-          {reactionCount > 0 ? reactionCount : t('feed.like')}
+          {reaction ? (
+            <span aria-hidden className="text-base leading-none">
+              {REACTION_GLYPHS[reaction]}
+            </span>
+          ) : (
+            <Heart className="h-4 w-4" />
+          )}
+          {reactionCount > 0 ? reactionCount : t('feed.react')}
         </Button>
         <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setOpenComments((open) => !open)}>
           <MessageCircle className="h-4 w-4" />

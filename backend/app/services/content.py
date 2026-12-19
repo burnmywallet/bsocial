@@ -372,6 +372,22 @@ def _counts(db: Session, target_type: str, ids: list[uuid.UUID]) -> dict[uuid.UU
     return {row[0]: int(row[1]) for row in rows}
 
 
+def _counts_by_kind(db: Session, target_type: str,
+                     ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[ReactionKind, int]]:
+    """Tallies per target and kind, for feeds that show what people picked."""
+    if not ids:
+        return {}
+    rows = db.execute(
+        select(Reaction.target_id, Reaction.kind, func.count())
+        .where(Reaction.target_type == target_type, Reaction.target_id.in_(ids))
+        .group_by(Reaction.target_id, Reaction.kind)
+    ).all()
+    out: dict[uuid.UUID, dict[ReactionKind, int]] = {}
+    for target_id, kind, count in rows:
+        out.setdefault(target_id, {})[kind] = int(count)
+    return out
+
+
 def _my_reactions(db: Session, viewer: User | None, target_type: str,
                   ids: list[uuid.UUID]) -> dict[uuid.UUID, ReactionKind]:
     if viewer is None or not ids:
@@ -441,7 +457,7 @@ def serialize_posts(db: Session, viewer: User | None, posts: list[Post]) -> list
         return []
     sources = _sources(db, viewer, posts)
     content_ids = [post.content_id for post in posts]
-    reaction_counts = _counts(db, "content", content_ids)
+    reaction_counts = _counts_by_kind(db, "content", content_ids)
     my_reactions = _my_reactions(db, viewer, "content", content_ids)
     comment_rows = db.execute(
         select(Comment.content_id, func.count())
@@ -498,7 +514,8 @@ def serialize_posts(db: Session, viewer: User | None, posts: list[Post]) -> list
                 author=cards.get(author.id) if author else None,
                 source=sources.get(post.id),
                 media=[_media_out(media) for media in media_by_post.get(post.id, [])],
-                reaction_count=reaction_counts.get(content.id, 0),
+                reaction_count=sum(reaction_counts.get(content.id, {}).values()),
+                reaction_counts=reaction_counts.get(content.id, {}),
                 comment_count=comment_counts.get(content.id, 0),
                 my_reaction=my_reactions.get(content.id),
                 saved=content.id in saved_ids,
@@ -579,9 +596,12 @@ def content_of_comment(db: Session, comment: Comment) -> Content:
 
 
 def reaction_summary(db: Session, viewer: User | None, *, target_type: str, target_id: uuid.UUID) -> dict:
-    count = db.scalar(
-        select(func.count()).where(Reaction.target_type == target_type, Reaction.target_id == target_id)
-    )
+    rows = db.execute(
+        select(Reaction.kind, func.count())
+        .where(Reaction.target_type == target_type, Reaction.target_id == target_id)
+        .group_by(Reaction.kind)
+    ).all()
+    counts = {kind: int(count) for kind, count in rows}
     mine = None
     if viewer is not None:
         mine = db.scalar(
@@ -589,7 +609,7 @@ def reaction_summary(db: Session, viewer: User | None, *, target_type: str, targ
                 Reaction.user_id == viewer.id, Reaction.target_type == target_type, Reaction.target_id == target_id
             )
         )
-    return {"reaction_count": int(count or 0), "my_reaction": mine}
+    return {"reaction_count": sum(counts.values()), "my_reaction": mine, "reaction_counts": counts}
 
 
 def _notify_reaction(db: Session, user: User, target_type: str, target_id: uuid.UUID) -> None:
