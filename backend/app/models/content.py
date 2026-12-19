@@ -120,6 +120,9 @@ class Post(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     background: Mapped[str | None] = mapped_column(String(40))
     link_url: Mapped[str | None] = mapped_column(String(500))
     location: Mapped[str | None] = mapped_column(String(120))
+    # The sticker catalogue is files plus a manifest, not a table, so this holds a catalogue
+    # id (a Unicode code point) and has nothing to point a foreign key at.
+    sticker_id: Mapped[str | None] = mapped_column(String(64))
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # A post is never read without its envelope (author, container, visibility), so the
@@ -129,7 +132,9 @@ class Post(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         back_populates="post", cascade="all, delete-orphan", order_by="PostMedia.position"
     )
 
-    __table_args__ = (CheckConstraint("length(body) > 0", name="post_body_not_empty"),)
+    __table_args__ = (
+        CheckConstraint("length(body) > 0 OR sticker_id IS NOT NULL", name="post_body_not_empty"),
+    )
 
 
 class PostMedia(Base, UUIDPrimaryKeyMixin, TimestampMixin):

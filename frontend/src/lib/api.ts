@@ -46,6 +46,7 @@ import type {
   Post,
   ReactionKind,
   ReactionSummary,
+  StickerCatalogue,
   GroupRole,
   GroupPrivacy,
   Reel,
@@ -159,6 +160,10 @@ async function rawRequest<T>(path: string, options: RequestOptions = {}): Promis
 }
 
 export const api = {
+  stickers: {
+    list: () => rawRequest<StickerCatalogue>('/stickers'),
+  },
+
   auth: {
     register: (input: { email: string; username: string; display_name: string; password: string }) =>
       rawRequest<AuthResponse>('/auth/register', { method: 'POST', body: input, auth: false }),
@@ -273,6 +278,7 @@ export const api = {
       link_url?: string | null;
       location?: string | null;
       media_ids?: string[];
+      sticker_id?: string | null;
     }) => rawRequest<Post>('/posts', { method: 'POST', body: input }),
     get: (id: string) => rawRequest<Post>(`/posts/${id}`),
     update: (id: string, input: { body?: string; visibility?: Visibility }) =>

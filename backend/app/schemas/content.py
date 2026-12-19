@@ -5,27 +5,46 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.enums import AudienceVisibility, ReactionKind
 from app.schemas.user import MediaOut, UserCard
 
 
+class StickerOut(BaseModel):
+    id: str
+    name: str
+    group: str
+    url: str
+
+
+class StickerCatalogue(BaseModel):
+    set: str
+    licence: str
+    source: str
+    items: list[StickerOut]
+
+
 class PostCreate(BaseModel):
-    body: str = Field(min_length=1, max_length=5000)
+    body: str = Field(default="", max_length=5000)
     visibility: AudienceVisibility = AudienceVisibility.PUBLIC
     background: str | None = Field(default=None, max_length=40)
     link_url: str | None = Field(default=None, max_length=500)
     location: str | None = Field(default=None, max_length=120)
     media_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    sticker_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("body")
     @classmethod
     def _clean_body(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
+        return value.strip()
+
+    @model_validator(mode="after")
+    def _needs_words_or_a_sticker(self) -> "PostCreate":
+        # A sticker on its own is a post; anything else still needs words.
+        if not self.body and not self.sticker_id:
             raise ValueError("A post needs some text")
-        return cleaned
+        return self
 
     @field_validator("link_url")
     @classmethod
@@ -74,6 +93,7 @@ class PostOut(BaseModel):
     author: UserCard
     source: PostSource | None = None
     media: list[MediaOut]
+    sticker: StickerOut | None = None
     reaction_count: int
     reaction_counts: dict[ReactionKind, int] = Field(default_factory=dict)
     comment_count: int

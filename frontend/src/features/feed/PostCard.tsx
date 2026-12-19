@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import type { Post, ReactionKind } from '@/lib/types';
 import { REACTION_GLYPHS, REACTION_KINDS } from './reactions';
 import { CommentThread } from './CommentThread';
+import { StickerImage } from '@/features/stickers/StickerImage';
 
 const visibilityIcon = {
   public: Globe2,
@@ -217,6 +218,12 @@ export function PostCard({
               <span className="sr-only">{t(`feed.reaction.${kind}`)}</span>
             </span>
           ))}
+        </div>
+      ) : null}
+
+      {post.sticker ? (
+        <div className="mt-3">
+          <StickerImage sticker={post.sticker} />
         </div>
       ) : null}
 

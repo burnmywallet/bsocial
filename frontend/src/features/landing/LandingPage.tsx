@@ -106,6 +106,7 @@ export function LandingPage() {
             {t('common.appName')} — {t('common.tagline')}
           </p>
           <p>Developed by BurnMyWallet · MIT License</p>
+          <p>{t('common.stickerCredit')}</p>
         </footer>
       </section>
     </div>

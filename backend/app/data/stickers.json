@@ -1,0 +1,727 @@
+{
+  "set": "fluent-color/v1",
+  "licence": "MIT",
+  "source": "Microsoft Fluent Emoji, https://github.com/microsoft/fluentui-emoji",
+  "items": [
+    {
+      "id": "1f388",
+      "name": "balloon",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/1f388.svg"
+    },
+    {
+      "id": "1f38a",
+      "name": "confetti ball",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/1f38a.svg"
+    },
+    {
+      "id": "1f389",
+      "name": "party popper",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/1f389.svg"
+    },
+    {
+      "id": "26bd",
+      "name": "soccer ball",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/26bd.svg"
+    },
+    {
+      "id": "2728",
+      "name": "sparkles",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/2728.svg"
+    },
+    {
+      "id": "1f3c6",
+      "name": "trophy",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/1f3c6.svg"
+    },
+    {
+      "id": "1f381",
+      "name": "wrapped gift",
+      "group": "Activities",
+      "url": "/stickers/fluent-color/v1/1f381.svg"
+    },
+    {
+      "id": "1f43b",
+      "name": "bear",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f43b.svg"
+    },
+    {
+      "id": "1f98b",
+      "name": "butterfly",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f98b.svg"
+    },
+    {
+      "id": "1f431",
+      "name": "cat face",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f431.svg"
+    },
+    {
+      "id": "1f436",
+      "name": "dog face",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f436.svg"
+    },
+    {
+      "id": "1f98a",
+      "name": "fox",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f98a.svg"
+    },
+    {
+      "id": "1f428",
+      "name": "koala",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f428.svg"
+    },
+    {
+      "id": "1f981",
+      "name": "lion",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f981.svg"
+    },
+    {
+      "id": "1f43c",
+      "name": "panda",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f43c.svg"
+    },
+    {
+      "id": "1f427",
+      "name": "penguin",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f427.svg"
+    },
+    {
+      "id": "1f984",
+      "name": "unicorn",
+      "group": "Animals & Nature",
+      "url": "/stickers/fluent-color/v1/1f984.svg"
+    },
+    {
+      "id": "1f371",
+      "name": "bento box",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f371.svg"
+    },
+    {
+      "id": "1f382",
+      "name": "birthday cake",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f382.svg"
+    },
+    {
+      "id": "1f9cb",
+      "name": "bubble tea",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f9cb.svg"
+    },
+    {
+      "id": "1f36c",
+      "name": "candy",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f36c.svg"
+    },
+    {
+      "id": "1f36b",
+      "name": "chocolate bar",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f36b.svg"
+    },
+    {
+      "id": "1f36a",
+      "name": "cookie",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f36a.svg"
+    },
+    {
+      "id": "1f35b",
+      "name": "curry rice",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f35b.svg"
+    },
+    {
+      "id": "1f369",
+      "name": "doughnut",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f369.svg"
+    },
+    {
+      "id": "1f95f",
+      "name": "dumpling",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f95f.svg"
+    },
+    {
+      "id": "1f35f",
+      "name": "french fries",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f35f.svg"
+    },
+    {
+      "id": "1f354",
+      "name": "hamburger",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f354.svg"
+    },
+    {
+      "id": "2615",
+      "name": "hot beverage",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/2615.svg"
+    },
+    {
+      "id": "1f32d",
+      "name": "hot dog",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f32d.svg"
+    },
+    {
+      "id": "1f368",
+      "name": "ice cream",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f368.svg"
+    },
+    {
+      "id": "1f355",
+      "name": "pizza",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f355.svg"
+    },
+    {
+      "id": "1f359",
+      "name": "rice ball",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f359.svg"
+    },
+    {
+      "id": "1f35d",
+      "name": "spaghetti",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f35d.svg"
+    },
+    {
+      "id": "1f35c",
+      "name": "steaming bowl",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f35c.svg"
+    },
+    {
+      "id": "1f363",
+      "name": "sushi",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f363.svg"
+    },
+    {
+      "id": "1f32e",
+      "name": "taco",
+      "group": "Food & Drink",
+      "url": "/stickers/fluent-color/v1/1f32e.svg"
+    },
+    {
+      "id": "1f4f7",
+      "name": "camera",
+      "group": "Objects",
+      "url": "/stickers/fluent-color/v1/1f4f7.svg"
+    },
+    {
+      "id": "1f451",
+      "name": "crown",
+      "group": "Objects",
+      "url": "/stickers/fluent-color/v1/1f451.svg"
+    },
+    {
+      "id": "1f48e",
+      "name": "gem stone",
+      "group": "Objects",
+      "url": "/stickers/fluent-color/v1/1f48e.svg"
+    },
+    {
+      "id": "1f4a1",
+      "name": "light bulb",
+      "group": "Objects",
+      "url": "/stickers/fluent-color/v1/1f4a1.svg"
+    },
+    {
+      "id": "1f4b0",
+      "name": "money bag",
+      "group": "Objects",
+      "url": "/stickers/fluent-color/v1/1f4b0.svg"
+    },
+    {
+      "id": "1f3b5",
+      "name": "musical note",
+      "group": "Objects",
+      "url": "/stickers/fluent-color/v1/1f3b5.svg"
+    },
+    {
+      "id": "1f44c",
+      "name": "OK hand",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f44c.svg"
+    },
+    {
+      "id": "1f9e0",
+      "name": "brain",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f9e0.svg"
+    },
+    {
+      "id": "1f44f",
+      "name": "clapping hands",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f44f.svg"
+    },
+    {
+      "id": "1f91e",
+      "name": "crossed fingers",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f91e.svg"
+    },
+    {
+      "id": "1f440",
+      "name": "eyes",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f440.svg"
+    },
+    {
+      "id": "1f4aa",
+      "name": "flexed biceps",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f4aa.svg"
+    },
+    {
+      "id": "1f64f",
+      "name": "folded hands",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f64f.svg"
+    },
+    {
+      "id": "1f91d",
+      "name": "handshake",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f91d.svg"
+    },
+    {
+      "id": "1f91f",
+      "name": "love-you gesture",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f91f.svg"
+    },
+    {
+      "id": "270a",
+      "name": "raised fist",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/270a.svg"
+    },
+    {
+      "id": "1f64c",
+      "name": "raising hands",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f64c.svg"
+    },
+    {
+      "id": "1f918",
+      "name": "sign of the horns",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f918.svg"
+    },
+    {
+      "id": "1f44e",
+      "name": "thumbs down",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f44e.svg"
+    },
+    {
+      "id": "1f44d",
+      "name": "thumbs up",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f44d.svg"
+    },
+    {
+      "id": "270c-fe0f",
+      "name": "victory hand",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/270c-fe0f.svg"
+    },
+    {
+      "id": "1f44b",
+      "name": "waving hand",
+      "group": "People & Body",
+      "url": "/stickers/fluent-color/v1/1f44b.svg"
+    },
+    {
+      "id": "1f620",
+      "name": "angry face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f620.svg"
+    },
+    {
+      "id": "1f601",
+      "name": "beaming face with smiling eyes",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f601.svg"
+    },
+    {
+      "id": "1f493",
+      "name": "beating heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f493.svg"
+    },
+    {
+      "id": "1f499",
+      "name": "blue heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f499.svg"
+    },
+    {
+      "id": "1f494",
+      "name": "broken heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f494.svg"
+    },
+    {
+      "id": "1f622",
+      "name": "crying face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f622.svg"
+    },
+    {
+      "id": "1f92f",
+      "name": "exploding head",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f92f.svg"
+    },
+    {
+      "id": "1f611",
+      "name": "expressionless face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f611.svg"
+    },
+    {
+      "id": "1f618",
+      "name": "face blowing a kiss",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f618.svg"
+    },
+    {
+      "id": "1f60b",
+      "name": "face savoring food",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f60b.svg"
+    },
+    {
+      "id": "1f92d",
+      "name": "face with hand over mouth",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f92d.svg"
+    },
+    {
+      "id": "1f928",
+      "name": "face with raised eyebrow",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f928.svg"
+    },
+    {
+      "id": "1f644",
+      "name": "face with rolling eyes",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f644.svg"
+    },
+    {
+      "id": "1f61b",
+      "name": "face with tongue",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f61b.svg"
+    },
+    {
+      "id": "1f636",
+      "name": "face without mouth",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f636.svg"
+    },
+    {
+      "id": "1f49a",
+      "name": "green heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f49a.svg"
+    },
+    {
+      "id": "1f62c",
+      "name": "grimacing face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f62c.svg"
+    },
+    {
+      "id": "1f600",
+      "name": "grinning face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f600.svg"
+    },
+    {
+      "id": "1f603",
+      "name": "grinning face with big eyes",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f603.svg"
+    },
+    {
+      "id": "1f604",
+      "name": "grinning face with smiling eyes",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f604.svg"
+    },
+    {
+      "id": "1f606",
+      "name": "grinning squinting face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f606.svg"
+    },
+    {
+      "id": "2764-fe0f-200d-1f525",
+      "name": "heart on fire",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/2764-fe0f-200d-1f525.svg"
+    },
+    {
+      "id": "1f498",
+      "name": "heart with arrow",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f498.svg"
+    },
+    {
+      "id": "1f917",
+      "name": "hugging face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f917.svg"
+    },
+    {
+      "id": "1f4af",
+      "name": "hundred points",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f4af.svg"
+    },
+    {
+      "id": "1f617",
+      "name": "kissing face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f617.svg"
+    },
+    {
+      "id": "1f62d",
+      "name": "loudly crying face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f62d.svg"
+    },
+    {
+      "id": "1f925",
+      "name": "lying face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f925.svg"
+    },
+    {
+      "id": "1f911",
+      "name": "money-mouth face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f911.svg"
+    },
+    {
+      "id": "1f610",
+      "name": "neutral face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f610.svg"
+    },
+    {
+      "id": "1f9e1",
+      "name": "orange heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f9e1.svg"
+    },
+    {
+      "id": "1f973",
+      "name": "partying face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f973.svg"
+    },
+    {
+      "id": "1f614",
+      "name": "pensive face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f614.svg"
+    },
+    {
+      "id": "1f49c",
+      "name": "purple heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f49c.svg"
+    },
+    {
+      "id": "2764-fe0f",
+      "name": "red heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/2764-fe0f.svg"
+    },
+    {
+      "id": "1f60c",
+      "name": "relieved face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f60c.svg"
+    },
+    {
+      "id": "1f92b",
+      "name": "shushing face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f92b.svg"
+    },
+    {
+      "id": "1f607",
+      "name": "smiling face with halo",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f607.svg"
+    },
+    {
+      "id": "1f60d",
+      "name": "smiling face with heart-eyes",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f60d.svg"
+    },
+    {
+      "id": "1f970",
+      "name": "smiling face with hearts",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f970.svg"
+    },
+    {
+      "id": "1f60a",
+      "name": "smiling face with smiling eyes",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f60a.svg"
+    },
+    {
+      "id": "1f60f",
+      "name": "smirking face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f60f.svg"
+    },
+    {
+      "id": "1f496",
+      "name": "sparkling heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f496.svg"
+    },
+    {
+      "id": "1f61d",
+      "name": "squinting face with tongue",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f61d.svg"
+    },
+    {
+      "id": "1f929",
+      "name": "star-struck",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f929.svg"
+    },
+    {
+      "id": "1f914",
+      "name": "thinking face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f914.svg"
+    },
+    {
+      "id": "1f495",
+      "name": "two hearts",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f495.svg"
+    },
+    {
+      "id": "1f612",
+      "name": "unamused face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f612.svg"
+    },
+    {
+      "id": "1f609",
+      "name": "winking face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f609.svg"
+    },
+    {
+      "id": "1f61c",
+      "name": "winking face with tongue",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f61c.svg"
+    },
+    {
+      "id": "1f49b",
+      "name": "yellow heart",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f49b.svg"
+    },
+    {
+      "id": "1f92a",
+      "name": "zany face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f92a.svg"
+    },
+    {
+      "id": "1f910",
+      "name": "zipper-mouth face",
+      "group": "Smileys & Emotion",
+      "url": "/stickers/fluent-color/v1/1f910.svg"
+    },
+    {
+      "id": "1f4a7",
+      "name": "droplet",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/1f4a7.svg"
+    },
+    {
+      "id": "1f525",
+      "name": "fire",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/1f525.svg"
+    },
+    {
+      "id": "26f0-fe0f",
+      "name": "mountain",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/26f0-fe0f.svg"
+    },
+    {
+      "id": "1f308",
+      "name": "rainbow",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/1f308.svg"
+    },
+    {
+      "id": "1f680",
+      "name": "rocket",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/1f680.svg"
+    },
+    {
+      "id": "2744-fe0f",
+      "name": "snowflake",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/2744-fe0f.svg"
+    },
+    {
+      "id": "2600-fe0f",
+      "name": "sun",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/2600-fe0f.svg"
+    },
+    {
+      "id": "1f30a",
+      "name": "water wave",
+      "group": "Travel & Places",
+      "url": "/stickers/fluent-color/v1/1f30a.svg"
+    }
+  ]
+}

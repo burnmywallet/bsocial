@@ -44,6 +44,7 @@ const post: Post = {
     is_private: false,
   },
   media: [],
+  sticker: null,
   reaction_count: 0,
   reaction_counts: {},
   comment_count: 0,
@@ -144,6 +145,6 @@ describe('post card', () => {
     await user.type(screen.getByLabelText(/what's on your mind/i), 'Hello feed');
     expect(submit).toBeEnabled();
     await user.click(submit);
-    await waitFor(() => expect(createMock).toHaveBeenCalledWith({ body: 'Hello feed', visibility: 'public', media_ids: [] }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledWith({ body: 'Hello feed', visibility: 'public', media_ids: [], sticker_id: null }));
   });
 });

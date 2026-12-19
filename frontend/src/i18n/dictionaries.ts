@@ -30,6 +30,7 @@ export const dictionaries = {
       arabic: 'العربية',
       english: 'English',
       none: 'None',
+      stickerCredit: 'Emoji artwork: Fluent Emoji by Microsoft, MIT licensed',
     },
     nav: {
       home: 'Home',
@@ -126,6 +127,10 @@ export const dictionaries = {
       loadMore: 'Load more',
       edited: 'edited',
       like: 'Like',
+      sticker: 'Sticker',
+      stickers: 'Stickers',
+      stickerPicker: 'Choose a sticker',
+      removeSticker: 'Remove sticker',
       react: 'React',
       reaction: {
         like: 'Like',
@@ -509,6 +514,17 @@ export const dictionaries = {
       postsTitle: 'Posts',
       viewPosts: 'See posts in the feed',
     },
+    stickers: {
+      group: {
+        'smileys-emotion': 'Smileys & Emotion',
+        'people-body': 'People & Body',
+        'animals-nature': 'Animals & Nature',
+        'food-drink': 'Food & Drink',
+        'travel-places': 'Travel & Places',
+        activities: 'Activities',
+        objects: 'Objects',
+      },
+    },
     settings: {
       title: 'Settings',
       profile: 'Profile',
@@ -696,6 +712,7 @@ export const dictionaries = {
       arabic: 'العربية',
       english: 'English',
       none: 'لا شيء',
+      stickerCredit: 'رسم الإيموجي: Fluent Emoji من مايكروسوفت، برخصة MIT',
     },
     nav: {
       home: 'الرئيسية',
@@ -792,6 +809,10 @@ export const dictionaries = {
       loadMore: 'حمّل المزيد',
       edited: 'معدّل',
       like: 'إعجاب',
+      sticker: 'ملصق',
+      stickers: 'ملصقات',
+      stickerPicker: 'اختر ملصقاً',
+      removeSticker: 'شيل الملصق',
       react: 'تفاعل',
       reaction: {
         like: 'إعجاب',
@@ -1174,6 +1195,17 @@ export const dictionaries = {
       notFound: 'هذا الملف غير موجود.',
       postsTitle: 'المنشورات',
       viewPosts: 'شوف المنشورات في الخلاصة',
+    },
+    stickers: {
+      group: {
+        'smileys-emotion': 'وجوه ومشاعر',
+        'people-body': 'أشخاص وأجساد',
+        'animals-nature': 'حيوانات وطبيعة',
+        'food-drink': 'طعام وشراب',
+        'travel-places': 'سفر وأماكن',
+        activities: 'أنشطة',
+        objects: 'أشياء',
+      },
     },
     settings: {
       title: 'الإعدادات',

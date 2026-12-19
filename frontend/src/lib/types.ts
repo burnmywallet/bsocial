@@ -415,6 +415,7 @@ export interface Post {
   author: UserCard;
   source: PostSource | null;
   media: Media[];
+  sticker: Sticker | null;
   reaction_count: number;
   reaction_counts: Partial<Record<ReactionKind, number>>;
   comment_count: number;
@@ -447,6 +448,20 @@ export interface Comment {
 export interface CommentPage {
   items: Comment[];
   next_cursor: string | null;
+}
+
+export interface Sticker {
+  id: string;
+  name: string;
+  group: string;
+  url: string;
+}
+
+export interface StickerCatalogue {
+  set: string;
+  licence: string;
+  source: string;
+  items: Sticker[];
 }
 
 export interface ReactionSummary {

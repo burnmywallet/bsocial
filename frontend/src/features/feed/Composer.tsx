@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
-import { Globe2, ImagePlus, Lock, Users, X } from 'lucide-react';
+import { Globe2, ImagePlus, Lock, Smile, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
-import type { Media, Post, Visibility } from '@/lib/types';
+import type { Media, Post, Sticker, Visibility } from '@/lib/types';
+import { StickerPicker } from '@/features/stickers/StickerPicker';
 import { Avatar } from '@/components/ui/Avatar';
+import { StickerImage } from '@/features/stickers/StickerImage';
 
 const MAX_LENGTH = 5000;
 
@@ -31,8 +33,11 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [media, setMedia] = useState<Media[]>([]);
+  const [sticker, setSticker] = useState<Sticker | null>(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const stickerButton = useRef<HTMLButtonElement>(null);
 
   async function addFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -41,6 +46,8 @@ export function Composer({
       setError(t('feed.mediaLimit'));
       return;
     }
+    // A post carries a sticker or attachments, never both.
+    setSticker(null);
     setUploading(true);
     setError(null);
     try {
@@ -57,6 +64,17 @@ export function Composer({
     }
   }
 
+  function closeStickerPicker() {
+    setStickerOpen(false);
+    stickerButton.current?.focus();
+  }
+
+  function chooseSticker(chosen: Sticker) {
+    setSticker(chosen);
+    setMedia([]);
+    closeStickerPicker();
+  }
+
   async function removeMedia(id: string) {
     setMedia((current) => current.filter((item) => item.id !== id));
     try {
@@ -70,17 +88,19 @@ export function Composer({
   const remaining = MAX_LENGTH - body.length;
 
   async function submit() {
-    if (!trimmed || busy) return;
+    if ((!trimmed && !sticker) || busy) return;
     setBusy(true);
     setError(null);
     try {
       const post = await api.content.create({
         body: trimmed,
         visibility,
-        media_ids: media.map((item) => item.id),
+        media_ids: sticker ? [] : media.map((item) => item.id),
+        sticker_id: sticker?.id ?? null,
       });
       setBody('');
       setMedia([]);
+      setSticker(null);
       toast.push(t('feed.postCreated'), 'success');
       onCreated(post);
     } catch {
@@ -133,6 +153,19 @@ export function Composer({
               ))}
             </ul>
           ) : null}
+          {sticker ? (
+            <div className="mt-2 inline-flex items-center gap-2 rounded-xl border bg-surface-2 p-2">
+              <StickerImage sticker={sticker} />
+              <button
+                type="button"
+                className="rounded-full p-1 text-muted hover:bg-surface"
+                aria-label={t('feed.removeSticker')}
+                onClick={() => setSticker(null)}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : null}
           {error ? <p className="mt-2 text-xs text-[color:var(--danger)]">{error}</p> : null}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -155,6 +188,28 @@ export function Composer({
                 <ImagePlus className="h-4 w-4" />
                 {uploading ? t('feed.uploading') : t('feed.addMedia')}
               </Button>
+              <div className="relative">
+                <Button
+                  ref={stickerButton}
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="gap-1.5 whitespace-nowrap"
+                  onClick={() => (stickerOpen ? closeStickerPicker() : setStickerOpen(true))}
+                  aria-expanded={stickerOpen}
+                  aria-label={t('feed.stickers')}
+                >
+                  <Smile className="h-4 w-4" />
+                  {t('feed.sticker')}
+                </Button>
+                {stickerOpen ? (
+                  <StickerPicker
+                    onSelect={chooseSticker}
+                    onClose={closeStickerPicker}
+                    ignoreRef={stickerButton}
+                  />
+                ) : null}
+              </div>
               <label className="sr-only" htmlFor="composer-visibility">
                 {t('feed.visibility')}
               </label>
@@ -180,7 +235,7 @@ export function Composer({
                 {t('feed.charsLeft', { count: remaining })}
               </span>
             </div>
-            <Button type="submit" size="sm" loading={busy} disabled={!trimmed}>
+            <Button type="submit" size="sm" loading={busy} disabled={!trimmed && !sticker}>
               {busy ? t('feed.posting') : t('feed.post')}
             </Button>
           </div>

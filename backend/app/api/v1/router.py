@@ -19,6 +19,7 @@ from app.api.v1.endpoints import (
     reels,
     reports,
     search,
+    stickers,
     stories,
     users,
 )
@@ -37,6 +38,7 @@ api_router.include_router(reports.router)
 api_router.include_router(notifications.router)
 api_router.include_router(stories.router)
 api_router.include_router(reels.router)
+api_router.include_router(stickers.router)
 api_router.include_router(search.router)
 api_router.include_router(messaging.router)
 api_router.include_router(realtime.router)

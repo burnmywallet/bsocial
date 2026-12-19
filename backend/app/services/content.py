@@ -37,11 +37,12 @@ from app.models.enums import (
     ReactionKind,
     UserRole,
 )
-from app.schemas.content import CommentOut, PostCreate, PostOut, PostSource, PostUpdate
+from app.schemas.content import CommentOut, PostCreate, PostOut, PostSource, PostUpdate, StickerOut
 from app.schemas.user import MediaOut
 from app.services import audit, permissions
 from app.services import media as media_service
 from app.services import profiles as profile_service
+from app.services import stickers as sticker_service
 
 MAX_PAGE = 30
 
@@ -76,6 +77,12 @@ def create_post(db: Session, author: User, payload: PostCreate) -> Post:
             raise ValidationError("That media cannot be attached to a post")
         media_rows.append(media)
 
+    if payload.sticker_id:
+        if media_rows:
+            raise ValidationError("A post can carry a sticker or attachments, not both")
+        if not sticker_service.exists(payload.sticker_id):
+            raise ValidationError("Unknown sticker")
+
     content = Content(
         container_id=container.id,
         author_id=author.id,
@@ -91,6 +98,7 @@ def create_post(db: Session, author: User, payload: PostCreate) -> Post:
         background=payload.background,
         link_url=payload.link_url,
         location=payload.location,
+        sticker_id=payload.sticker_id,
     )
     db.add(post)
     db.flush()
@@ -114,6 +122,8 @@ def get_post(db: Session, post_id: uuid.UUID, viewer: User | None) -> Post:
 def update_post(db: Session, user: User, post: Post, payload: PostUpdate) -> Post:
     permissions.require(db, user, permissions.Capability.EDIT, content=post.content)
     fields = payload.model_dump(exclude_unset=True)
+    if "body" in fields and not fields["body"] and not post.sticker_id:
+        raise ValidationError("A post needs some text")
     for field, value in fields.items():
         if field == "visibility":
             post.content.visibility = value
@@ -361,6 +371,13 @@ def _media_out(media: MediaFile) -> MediaOut:
     )
 
 
+def _sticker_out(sticker_id: str | None) -> StickerOut | None:
+    if not sticker_id:
+        return None
+    item = sticker_service.get(sticker_id)
+    return StickerOut(**item) if item is not None else None
+
+
 def _counts(db: Session, target_type: str, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     if not ids:
         return {}
@@ -514,6 +531,7 @@ def serialize_posts(db: Session, viewer: User | None, posts: list[Post]) -> list
                 author=cards.get(author.id) if author else None,
                 source=sources.get(post.id),
                 media=[_media_out(media) for media in media_by_post.get(post.id, [])],
+                sticker=_sticker_out(post.sticker_id),
                 reaction_count=sum(reaction_counts.get(content.id, {}).values()),
                 reaction_counts=reaction_counts.get(content.id, {}),
                 comment_count=comment_counts.get(content.id, 0),
