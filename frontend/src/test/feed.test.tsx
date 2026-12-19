@@ -91,6 +91,39 @@ describe('post card', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^love$/i })).toBeInTheDocument());
   });
 
+  it('moves focus into the picker and closes it on Escape', async () => {
+    const user = userEvent.setup();
+    wrap(<PostCard post={post} avatarUrl={null} displayName="Test Person" onRemoved={() => undefined} />);
+    const trigger = screen.getByRole('button', { name: /^react$/i });
+    await user.click(trigger);
+    const picker = screen.getByRole('group', { name: /choose a reaction/i });
+    expect(within(picker).getByRole('button', { name: /^like$/i })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: /choose a reaction/i })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('closes the picker on a click outside it', async () => {
+    const user = userEvent.setup();
+    wrap(<PostCard post={post} avatarUrl={null} displayName="Test Person" onRemoved={() => undefined} />);
+    await user.click(screen.getByRole('button', { name: /^react$/i }));
+    expect(screen.getByRole('group', { name: /choose a reaction/i })).toBeInTheDocument();
+    await user.click(screen.getByText('First post from the test suite'));
+    expect(screen.queryByRole('group', { name: /choose a reaction/i })).not.toBeInTheDocument();
+  });
+
+  it('gives every picker option a 44px touch target', async () => {
+    const user = userEvent.setup();
+    wrap(<PostCard post={post} avatarUrl={null} displayName="Test Person" onRemoved={() => undefined} />);
+    await user.click(screen.getByRole('button', { name: /^react$/i }));
+    const options = within(screen.getByRole('group', { name: /choose a reaction/i })).getAllByRole('button');
+    expect(options).toHaveLength(6);
+    for (const option of options) {
+      expect(option.className).toContain('h-11');
+      expect(option.className).toContain('w-11');
+    }
+  });
+
   it('takes the reaction back when the same kind is picked again', async () => {
     const reacted: Post = { ...post, my_reaction: 'like', reaction_count: 1, reaction_counts: { like: 1 } };
     unreactMock.mockResolvedValue({ reaction_count: 0, my_reaction: null, reaction_counts: {} });
