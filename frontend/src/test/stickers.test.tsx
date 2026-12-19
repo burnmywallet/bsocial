@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -76,6 +78,11 @@ function wrap(node: React.ReactNode) {
   );
 }
 
+// The real catalogue, so the picker is tested against what actually ships.
+const catalogue = JSON.parse(
+  readFileSync(path.resolve(__dirname, '../../../backend/app/data/stickers.json'), 'utf8'),
+) as { set: string; licence: string; source: string; items: Sticker[] };
+
 describe('stickers', () => {
   beforeEach(() => {
     listMock.mockReset();
@@ -112,6 +119,18 @@ describe('stickers', () => {
     await waitFor(() =>
       expect(createMock).toHaveBeenCalledWith({ body: '', visibility: 'public', media_ids: [], sticker_id: '1f44d' }),
     );
+  });
+
+  it('renders every sticker in the real catalogue', async () => {
+    listMock.mockResolvedValue(catalogue);
+    const user = userEvent.setup();
+    wrap(<Composer avatarUrl={null} displayName="Nadia Hassan" onCreated={() => undefined} />);
+    await user.click(screen.getByRole('button', { name: /stickers/i }));
+    const picker = await screen.findByRole('group', { name: /choose a sticker/i });
+    const groups = new Set(catalogue.items.map((item) => item.group));
+    expect(catalogue.items).toHaveLength(120);
+    await waitFor(() => expect(within(picker).getAllByRole('button')).toHaveLength(120));
+    expect(within(picker).getAllByRole('heading')).toHaveLength(groups.size);
   });
 
   it('closes the picker on Escape and returns focus to the trigger', async () => {
