@@ -20,6 +20,7 @@ export interface Profile {
   location: string | null;
   website: string | null;
   gender: string | null;
+  gender_visibility: Audience;
   birthday: string | null;
   birthday_visibility: Audience;
   visibility: ProfileVisibility;

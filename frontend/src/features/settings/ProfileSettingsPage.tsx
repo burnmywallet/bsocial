@@ -18,6 +18,7 @@ const schema = z.object({
   location: z.string().max(80).optional(),
   website: z.string().url().max(200).optional().or(z.literal('')),
   gender: z.string().optional(),
+  gender_visibility: z.enum(['public', 'followers', 'private']),
   birthday: z.string().optional(),
   birthday_visibility: z.enum(['public', 'followers', 'private']),
   visibility: z.enum(['public', 'private']),
@@ -46,6 +47,7 @@ export function ProfileSettingsPage() {
       location: user?.profile.location ?? '',
       website: user?.profile.website ?? '',
       gender: user?.profile.gender ?? '',
+      gender_visibility: (user?.profile.gender_visibility ?? 'public') as Audience,
       birthday: user?.profile.birthday ?? '',
       birthday_visibility: (user?.profile.birthday_visibility ?? 'followers') as Audience,
       visibility: (user?.profile.visibility ?? 'public') as ProfileVisibility,
@@ -60,6 +62,7 @@ export function ProfileSettingsPage() {
       location: user.profile.location ?? '',
       website: user.profile.website ?? '',
       gender: user.profile.gender ?? '',
+      gender_visibility: user.profile.gender_visibility,
       birthday: user.profile.birthday ?? '',
       birthday_visibility: user.profile.birthday_visibility,
       visibility: user.profile.visibility,
@@ -76,6 +79,7 @@ export function ProfileSettingsPage() {
         location: values.location || null,
         website: values.website || null,
         gender: values.gender || null,
+        gender_visibility: values.gender_visibility,
         birthday: values.birthday || null,
         birthday_visibility: values.birthday_visibility,
         visibility: values.visibility,
@@ -220,6 +224,15 @@ export function ProfileSettingsPage() {
               { value: 'other', label: t('settings.genderOther') },
             ]}
             {...register('gender')}
+          />
+          <Select
+            label={t('settings.genderVisibility')}
+            options={[
+              { value: 'public', label: t('settings.audiencePublic') },
+              { value: 'followers', label: t('settings.audienceFollowers') },
+              { value: 'private', label: t('settings.audiencePrivate') },
+            ]}
+            {...register('gender_visibility')}
           />
           <Select
             label={t('settings.birthdayVisibility')}

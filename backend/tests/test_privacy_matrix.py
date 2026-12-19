@@ -189,3 +189,57 @@ def test_block_closes_the_graph_of_a_public_profile(client, scenario):
     assert client.get("/api/v1/users/owner_acc", headers=scenario["headers"]["stranger"]).json()["restricted"] is False
     assert client.get("/api/v1/users/owner_acc/followers", headers=scenario["headers"]["stranger"]).status_code == 200
     assert client.get("/api/v1/users/owner_acc/followers").status_code == 200
+
+
+def test_nested_profile_respects_gender_visibility(client, scenario):
+    # gender appears at the top level and inside the nested profile object, so a
+    # private setting has to close both paths.
+    client.patch(
+        "/api/v1/me/profile",
+        json={"visibility": "public", "gender": "female", "gender_visibility": "private"},
+        headers=scenario["headers"]["owner"],
+    )
+    for viewer in ("follower", "stranger"):
+        body = client.get("/api/v1/users/owner_acc", headers=scenario["headers"][viewer]).json()
+        assert body["profile"] is not None
+        assert body["gender"] is None
+        assert body["profile"]["gender"] is None
+        assert body["profile"]["gender_visibility"] == "private"
+    anonymous = client.get("/api/v1/users/owner_acc").json()
+    assert anonymous["gender"] is None
+    assert anonymous["profile"]["gender"] is None
+    mine = client.get("/api/v1/users/owner_acc", headers=scenario["headers"]["owner"]).json()
+    assert mine["gender"] == "female"
+    assert mine["profile"]["gender"] == "female"
+
+
+def test_gender_visibility_followers(client, scenario):
+    # followers-only: an accepted follower sees it, a stranger and an anonymous
+    # visitor do not
+    client.patch(
+        "/api/v1/me/profile",
+        json={"visibility": "public", "gender": "male", "gender_visibility": "followers"},
+        headers=scenario["headers"]["owner"],
+    )
+    follower = client.get("/api/v1/users/owner_acc", headers=scenario["headers"]["follower"]).json()
+    assert follower["gender"] == "male"
+    assert follower["profile"]["gender"] == "male"
+    stranger = client.get("/api/v1/users/owner_acc", headers=scenario["headers"]["stranger"]).json()
+    assert stranger["gender"] is None
+    assert stranger["profile"]["gender"] is None
+    assert client.get("/api/v1/users/owner_acc").json()["gender"] is None
+
+
+def test_gender_visibility_defaults_to_public(client, scenario):
+    # the column defaults to public, which is how gender behaved before the
+    # setting existed: visible wherever the profile details are visible
+    client.patch(
+        "/api/v1/me/profile",
+        json={"visibility": "public", "gender": "other"},
+        headers=scenario["headers"]["owner"],
+    )
+    anonymous = client.get("/api/v1/users/owner_acc").json()
+    assert anonymous["profile"]["gender_visibility"] == "public"
+    assert anonymous["gender"] == "other"
+    assert anonymous["profile"]["gender"] == "other"
+    assert anonymous["restricted"] is False

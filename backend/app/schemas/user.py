@@ -34,6 +34,7 @@ class ProfileOut(BaseModel):
     location: str | None = None
     website: str | None = None
     gender: str | None = None
+    gender_visibility: AudienceVisibility
     birthday: date | None = None
     birthday_visibility: AudienceVisibility
     visibility: ProfileVisibility
@@ -58,6 +59,7 @@ class PublicUser(UserCard):
     bio: str | None = None
     location: str | None = None
     website: str | None = None
+    gender: str | None = None
     birthday: date | None = None
     profile: ProfileOut | None = None
     followers_count: int = 0
@@ -112,6 +114,7 @@ class ProfileUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=80)
     website: HttpUrl | None = None
     gender: str | None = Field(default=None, pattern="^(female|male|other|unspecified)$")
+    gender_visibility: AudienceVisibility | None = None
     birthday: date | None = None
     birthday_visibility: AudienceVisibility | None = None
     visibility: ProfileVisibility | None = None

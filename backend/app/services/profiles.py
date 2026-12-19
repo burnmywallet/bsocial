@@ -41,7 +41,9 @@ def _media_out(media: MediaFile | None) -> MediaOut | None:
     )
 
 
-def build_profile_out(db: Session, user: User, *, include_birthday: bool = False) -> ProfileOut:
+def build_profile_out(
+    db: Session, user: User, *, include_birthday: bool = False, include_gender: bool = False
+) -> ProfileOut:
     profile = user.profile
     avatar = db.get(MediaFile, profile.avatar_media_id) if profile.avatar_media_id else None
     cover = db.get(MediaFile, profile.cover_media_id) if profile.cover_media_id else None
@@ -50,7 +52,8 @@ def build_profile_out(db: Session, user: User, *, include_birthday: bool = False
         bio=profile.bio,
         location=profile.location,
         website=profile.website,
-        gender=profile.gender,
+        gender=profile.gender if include_gender else None,
+        gender_visibility=profile.gender_visibility,
         birthday=profile.birthday if include_birthday else None,
         birthday_visibility=profile.birthday_visibility,
         visibility=profile.visibility,
@@ -61,7 +64,7 @@ def build_profile_out(db: Session, user: User, *, include_birthday: bool = False
 
 
 def me_out(db: Session, user: User) -> MeOut:
-    profile = build_profile_out(db, user, include_birthday=True)
+    profile = build_profile_out(db, user, include_birthday=True, include_gender=True)
     return MeOut(
         id=user.id,
         email=user.email,
@@ -237,16 +240,23 @@ def public_user(db: Session, target: User, viewer: User | None) -> PublicUser:
         or target.profile.birthday_visibility == AudienceVisibility.PUBLIC
         or (target.profile.birthday_visibility == AudienceVisibility.FOLLOWERS and accepted_follower)
     )
+    gender_visible = (
+        is_self
+        or target.profile.gender_visibility == AudienceVisibility.PUBLIC
+        or (target.profile.gender_visibility == AudienceVisibility.FOLLOWERS and accepted_follower)
+    )
 
     profile = None
-    bio = location = website = birthday = None
+    bio = location = website = birthday = gender = None
     if can_see_details:
-        profile = build_profile_out(db, target, include_birthday=birthday_visible)
+        profile = build_profile_out(db, target, include_birthday=birthday_visible, include_gender=gender_visible)
         bio = target.profile.bio
         location = target.profile.location
         website = target.profile.website
         if birthday_visible:
             birthday = target.profile.birthday
+        if gender_visible:
+            gender = target.profile.gender
 
     return PublicUser(
         id=target.id,
@@ -259,6 +269,7 @@ def public_user(db: Session, target: User, viewer: User | None) -> PublicUser:
         bio=bio,
         location=location,
         website=website,
+        gender=gender,
         birthday=birthday,
         profile=profile,
         followers_count=followers_count(db, target.id),
@@ -503,7 +514,7 @@ def blocked_users(db: Session, user: User) -> list[UserCard]:
 def export_data(db: Session, user: User) -> dict:
     from app.services import auth as auth_service
 
-    profile = build_profile_out(db, user, include_birthday=True)
+    profile = build_profile_out(db, user, include_birthday=True, include_gender=True)
     followers, _ = followers_of(db, user, user, 1000, 0)
     following, _ = following_of(db, user, user, 1000, 0)
     return {

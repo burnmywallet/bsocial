@@ -83,6 +83,11 @@ class Profile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     location: Mapped[str | None] = mapped_column(String(80))
     website: Mapped[str | None] = mapped_column(String(200))
     gender: Mapped[str | None] = mapped_column(String(20))
+    gender_visibility: Mapped[AudienceVisibility] = mapped_column(
+        enum_column(AudienceVisibility, "audience_visibility"),
+        default=AudienceVisibility.PUBLIC,
+        nullable=False,
+    )
     birthday: Mapped[date | None] = mapped_column(Date)
     birthday_visibility: Mapped[AudienceVisibility] = mapped_column(
         enum_column(AudienceVisibility, "audience_visibility"),
