@@ -146,6 +146,11 @@ export function PostCard({
               src={media.url}
               alt=""
               loading="lazy"
+              width={media.width ?? undefined}
+              height={media.height ?? undefined}
+              style={
+                media.width && media.height ? { aspectRatio: `${media.width} / ${media.height}` } : undefined
+              }
               className="max-h-96 w-full rounded-xl object-cover"
             />
           ))}

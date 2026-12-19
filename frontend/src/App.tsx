@@ -3,12 +3,21 @@ import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { LandingPage } from '@/features/landing/LandingPage';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { RegisterPage } from '@/features/auth/RegisterPage';
-import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { NotFoundPage } from '@/features/NotFoundPage';
+
+// The auth screens carry the form stack (react-hook-form and zod, ~92 kB raw), which the
+// landing page and the feed never use, so they load on demand like every other screen.
+const LoginPage = lazy(() => import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const VerifyEmailPage = lazy(() =>
+  import('@/features/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/features/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
 
 // Every screen after sign-in is its own chunk: the first paint carries the shell and the
 // landing page, not the feed, the editor, the dashboard and every settings form.

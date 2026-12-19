@@ -25,13 +25,13 @@ export function Switch({ checked, onChange, label, hint, disabled }: SwitchProps
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-full border transition ${
+        className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${
           checked ? 'bg-[color:var(--primary)]' : 'bg-surface-2'
         } disabled:opacity-50`}
       >
         <span
-          className={`absolute top-[3px] rounded-full bg-white shadow transition-all ${
-            checked ? 'start-[22px]' : 'start-[3px]'
+          className={`absolute start-[3px] top-[3px] rounded-full bg-white shadow transition-transform duration-200 ease-out ${
+            checked ? 'translate-x-[19px] rtl:-translate-x-[19px]' : 'translate-x-0'
           }`}
           style={{ height: 16, width: 16 }}
         />
