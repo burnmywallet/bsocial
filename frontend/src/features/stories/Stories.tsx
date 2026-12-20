@@ -126,9 +126,9 @@ export function Stories() {
   const current: Story | undefined = open ? open.author.stories[open.index] : undefined;
 
   return (
-    <section className="card p-4">
+    <section className="card overflow-hidden p-4">
       <h2 className="text-sm font-semibold">{t('stories.title')}</h2>
-      <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+      <div className="momentum no-scrollbar -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1">
         {mine ? (
           <StoryTile
             item={mine}

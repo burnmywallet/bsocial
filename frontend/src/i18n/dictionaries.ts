@@ -54,6 +54,8 @@ export const dictionaries = {
       primary: 'Primary navigation',
       more: 'More',
       closeMenu: 'Close menu',
+      account: 'Account',
+      notifications: 'Notifications',
     },
     themes: {
       'bsocial-dark': 'Bsocial Dark',
@@ -942,6 +944,8 @@ export const dictionaries = {
       menu: 'القائمة',
       primary: 'التنقل الرئيسي',
       more: 'المزيد',
+      account: 'الحساب',
+      notifications: 'الإشعارات',
       closeMenu: 'اقفل القائمة',
     },
     themes: {

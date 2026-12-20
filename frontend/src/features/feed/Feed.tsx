@@ -40,18 +40,14 @@ export function Feed() {
       <Stories />
       <Composer avatarUrl={user.avatar_url} displayName={user.display_name} onCreated={refresh} />
 
-      <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
+      <div className="segmented" role="tablist">
         {(['following', 'discover'] as Scope[]).map((value) => (
           <button
             key={value}
             type="button"
             role="tab"
             aria-selected={scope === value}
-            className={
-              scope === value
-                ? 'flex-1 rounded-lg bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold shadow-sm'
-                : 'flex-1 rounded-lg px-3 py-1.5 text-xs text-muted'
-            }
+            data-active={scope === value ? 'true' : undefined}
             onClick={() => setScope(value)}
           >
             {value === 'following' ? t('feed.tabFollowing') : t('feed.tabDiscover')}
