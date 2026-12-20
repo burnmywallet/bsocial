@@ -66,7 +66,7 @@ export function Feed() {
           body={scope === 'following' ? t('feed.emptyFollowing') : t('feed.emptyDiscover')}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="feed-stack">
           {posts.map((post) => (
             <PostCard
               key={post.id}

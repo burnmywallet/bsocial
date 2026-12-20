@@ -1,0 +1,20 @@
+/* The feed: the story tray, the composer and the stack of posts.
+   Screen partials hold what belongs to one screen only; anything shared lives in
+   ../core or ../components and is imported once. */
+@layer components {
+  /* Posts are separate pieces of content, not a table: 10px reads as a stack
+     without the gaps swallowing the screen. */
+  .feed-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  @media (max-width: 1023px) {
+    /* A phone card is a little tighter than a desktop card, the way a platform
+       list is. */
+    .post-card {
+      border-radius: 16px;
+    }
+  }
+}

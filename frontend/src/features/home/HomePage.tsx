@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { profileCompletion } from '@/lib/utils';
+import { cn, profileCompletion } from '@/lib/utils';
 import { UserRow } from '@/features/people/UserRow';
 import { Feed } from '@/features/feed/Feed';
 
@@ -62,55 +62,36 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      <header className="card overflow-hidden">
-        <div className="h-28 w-full opacity-90" style={{ background: 'var(--gradient)' }} />
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between">
-          {/* On a phone the greeting sits under the avatar rather than beside it: a
-              96px avatar beside the words leaves too little room for a long name, and the
-              card ends up either clipped or broken mid-word. */}
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-            {/* The cover is translucent, which lifts it into its own paint layer: an
-                in-flow avatar would be drawn behind it and bleed through the gradient.
-                Positioning the avatar puts it back on top of the cover it sits on. */}
-            <div className="relative -mt-12 shrink-0">
-              <Avatar src={user.avatar_url} name={user.display_name} size="xl" ring />
-            </div>
-            <div className="min-w-0">
-              <h1 className="break-words text-xl font-bold">{t('home.greeting', { name: user.display_name })}</h1>
-              <p className="truncate text-sm text-muted"><bdi className="handle">@{user.username}</bdi></p>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Link to="/settings">
-              <Button size="sm" variant="secondary">
-                {t('home.editProfile')}
-              </Button>
-            </Link>
-            <Link to="/settings/account">
-              <Button size="sm" variant="ghost">
-                {t('home.security')}
-              </Button>
-            </Link>
-          </div>
+      {/* The home screen opens on the person, the way a native feed does: a compact
+          identity row and three counters, then the content. The cover image and the
+          two-column dashboard belonged to the web layout. */}
+      <header className="flex items-center gap-3">
+        <Link to={`/u/${user.username}`} className="shrink-0">
+          <Avatar src={user.avatar_url} name={user.display_name} size="lg" ring />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-title-sm font-semibold">{user.display_name}</h1>
+          <p className="truncate text-meta text-muted"><bdi className="handle">@{user.username}</bdi></p>
         </div>
-        <div className="grid gap-3 border-t px-5 py-4 sm:grid-cols-3">
-          {stats.map((stat) => (
-            <Link
-              key={stat.label}
-              to={stat.href}
-              className="flex items-center gap-3 rounded-xl px-2 py-1 hover:bg-surface-2"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-2 text-[color:var(--primary-text)]">
-                {stat.icon}
-              </span>
-              <span>
-                <span className="block text-lg font-semibold leading-tight">{stat.value}</span>
-                <span className="block text-xs text-muted">{stat.label}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
+        <Link to="/settings" className="shrink-0">
+          <Button size="sm" variant="secondary">
+            {t('home.editProfile')}
+          </Button>
+        </Link>
       </header>
+
+      <div className="grid grid-cols-3 rounded-2xl bg-surface">
+        {stats.map((stat, index) => (
+          <Link
+            key={stat.label}
+            to={stat.href}
+            className={cn('flex flex-col items-center gap-0.5 py-3', index > 0 && 'border-s')}
+          >
+            <span className="text-title-sm font-semibold">{stat.value}</span>
+            <span className="text-caption text-muted">{stat.label}</span>
+          </Link>
+        ))}
+      </div>
 
       {/* minmax(0, ...) rather than a plain fraction: a fraction track is never narrower
           than its content's minimum, and the right column's rows (a user agent, a date) are

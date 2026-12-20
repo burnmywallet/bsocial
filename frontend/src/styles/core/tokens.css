@@ -1,0 +1,177 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Design tokens. Four themes, all meeting WCAG AA contrast for body text.
+   Bsocial Dark is the default and mirrors the brand artwork.
+
+   The palette is unchanged from the web build. What changed on this branch is
+   how it is used: filled surfaces instead of hairline boxes, a solid brand fill
+   for primary actions, and one motion language for the whole app.
+--------------------------------------------------------------------------- */
+:root,
+[data-theme='bsocial-dark'] {
+  --bg: #07060d;
+  --bg-soft: #0b0a14;
+  --surface: #12101c;
+  --surface-2: #191625;
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #f5f3ff;
+  --muted: #a49dba;
+  --primary: #8b5cf6;
+  --primary-strong: #6d3bf5;
+  --accent: #ff7a2f;
+  --danger: #ff5c72;
+  --success: #34d399;
+  --ring: rgba(139, 92, 246, 0.55);
+  --glow: rgba(139, 92, 246, 0.45);
+  --gradient: linear-gradient(120deg, #c2410c 0%, #8b5cf6 52%, #6a35f5 100%);
+  /* A primary that is safe as text on a surface, and a fill that carries white. */
+  --primary-text: #bda6ff;
+  --badge: #5b21b6;
+  /* App chrome: the bars are their own surface so content scrolls under them. */
+  --chrome: rgba(9, 8, 16, 0.82);
+  --chrome-border: rgba(255, 255, 255, 0.07);
+  --fill: #7c3aed;
+  --fill-text: #ffffff;
+  --sheet: #17141f;
+  --scrim: rgba(4, 3, 9, 0.62);
+  color-scheme: dark;
+}
+
+[data-theme='bsocial-light'] {
+  --bg: #f6f4fb;
+  --bg-soft: #efeaf8;
+  --surface: #ffffff;
+  --surface-2: #f3eefb;
+  --border: rgba(20, 16, 31, 0.12);
+  --text: #16111f;
+  --muted: #585070;
+  --primary: #6d3bf5;
+  --primary-strong: #5a25e0;
+  --accent: #b93c0a;
+  --danger: #c92a3f;
+  --success: #0a6b46;
+  --ring: rgba(109, 59, 245, 0.35);
+  --glow: rgba(109, 59, 245, 0.25);
+  --gradient: linear-gradient(120deg, #c2410c 0%, #7c3aed 55%, #5a25e0 100%);
+  --primary-text: #5a25e0;
+  --badge: #5a25e0;
+  --chrome: rgba(255, 255, 255, 0.88);
+  --chrome-border: rgba(20, 16, 31, 0.1);
+  --fill: #5a25e0;
+  --fill-text: #ffffff;
+  --sheet: #ffffff;
+  --scrim: rgba(20, 16, 31, 0.4);
+  color-scheme: light;
+}
+
+[data-theme='midnight'] {
+  --bg: #04070f;
+  --bg-soft: #060b16;
+  --surface: #0a1222;
+  --surface-2: #101a2e;
+  --border: rgba(148, 180, 255, 0.12);
+  --text: #eaf1ff;
+  --muted: #94a6c6;
+  --primary: #4c7dff;
+  --primary-strong: #2f5fe0;
+  --accent: #6ee7ff;
+  --danger: #ff6b8a;
+  --success: #4ade80;
+  --ring: rgba(76, 125, 255, 0.5);
+  --glow: rgba(76, 125, 255, 0.4);
+  --gradient: linear-gradient(120deg, #0e7490 0%, #1d4ed8 55%, #2f5fe0 100%);
+  --primary-text: #9dc0ff;
+  --badge: #1d4ed8;
+  --chrome: rgba(5, 9, 18, 0.85);
+  --chrome-border: rgba(148, 180, 255, 0.1);
+  --fill: #2f5fe0;
+  --fill-text: #ffffff;
+  --sheet: #0d1728;
+  --scrim: rgba(2, 4, 9, 0.66);
+  color-scheme: dark;
+}
+
+[data-theme='ember'] {
+  --bg: #0d0705;
+  --bg-soft: #120907;
+  --surface: #1a0e0a;
+  --surface-2: #23130d;
+  --border: rgba(255, 175, 130, 0.14);
+  --text: #fff4ec;
+  --muted: #c2a292;
+  --primary: #ff6b35;
+  --primary-strong: #e8541f;
+  --accent: #ffc14d;
+  --danger: #ff5c5c;
+  --success: #4ade80;
+  --ring: rgba(255, 107, 53, 0.5);
+  --glow: rgba(255, 107, 53, 0.4);
+  --gradient: linear-gradient(120deg, #b8431a 0%, #d1471f 55%, #a83c14 100%);
+  --primary-text: #ffb98f;
+  --badge: #9a3412;
+  --chrome: rgba(16, 8, 6, 0.85);
+  --chrome-border: rgba(255, 175, 130, 0.12);
+  --fill: #c9451a;
+  --fill-text: #ffffff;
+  --sheet: #1f110c;
+  --scrim: rgba(8, 4, 3, 0.66);
+  color-scheme: dark;
+}
+
+
+/* ---------------------------------------------------------------------------
+   Scale. One set of numbers for the whole product: type, space, radius,
+   elevation and motion. Screens use these tokens instead of choosing a size per
+   component, which is what keeps a feed and a settings page feeling like one
+   product.
+--------------------------------------------------------------------------- */
+:root {
+  /* Type is set at app sizes, not web sizes: 17 for a screen title, 15 for a
+     body line, 13 for metadata. A 14px body in a 390px column reads like a
+     web page zoomed in. */
+  --text-caption: 11px;
+  --text-meta: 13px;
+  --text-body: 15px;
+  --text-body-lg: 16px;
+  --text-title-sm: 17px;
+  --text-title: 22px;
+  --text-display: 28px;
+  --leading-tight: 1.28;
+  --leading-body: 1.5;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --elev-2: 0 12px 32px -20px rgba(0, 0, 0, 0.7);
+  --elev-sheet: 0 -12px 40px -12px rgba(0, 0, 0, 0.55);
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The curve platform sheets use: fast off the bottom, settled at the top. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* App chrome */
+  --app-bar-h: 56px;
+  --tab-bar-h: 58px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: 16px;
+  --tap: 44px;
+}

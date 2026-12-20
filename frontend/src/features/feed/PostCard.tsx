@@ -154,7 +154,7 @@ export function PostCard({
   const VisibilityIcon = visibilityIcon[post.visibility];
 
   return (
-    <article className="card card-interactive p-4">
+    <article className="card card-interactive post-card p-4">
       <header className="flex items-start gap-3">
         <Link to={`/u/${post.author.username}`}>
           <Avatar src={post.author.avatar_url} name={post.author.display_name} />
