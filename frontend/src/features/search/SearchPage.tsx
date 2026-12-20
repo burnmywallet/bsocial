@@ -51,7 +51,7 @@ export function SearchPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold">{t('search.title')}</h1>
+        <h1 className="sr-only text-lg font-semibold lg:not-sr-only">{t('search.title')}</h1>
         <p className="text-sm text-muted">{t('search.subtitle')}</p>
       </div>
 

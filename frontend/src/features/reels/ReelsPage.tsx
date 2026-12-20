@@ -86,7 +86,7 @@ export function ReelsPage() {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">{t('reels.title')}</h1>
+      <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('reels.title')}</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="segmented max-w-[240px]" role="tablist">
           {(['discover', 'following'] as Scope[]).map((value) => (

@@ -104,7 +104,7 @@ export function GroupsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold">{t('groups.title')}</h1>
+          <h1 className="sr-only text-lg font-semibold lg:not-sr-only">{t('groups.title')}</h1>
           <p className="text-sm text-muted">{t('groups.subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => setCreating(true)}>

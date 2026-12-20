@@ -109,7 +109,7 @@ export function NotificationsPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('notifications.title')}</h1>
+          <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('notifications.title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('notifications.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
