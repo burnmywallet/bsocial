@@ -32,6 +32,10 @@ services:
       TRUSTED_HOSTS: ${TRUSTED_HOSTS:-localhost,127.0.0.1}
       MEDIA_ROOT: /app/var/media
       EMAIL_BACKEND: ${EMAIL_BACKEND:-console}
+      # Sign-in attempts allowed per minute from one address. The end-to-end run signs in
+      # once per case from a single address, so CI raises it on its own stack; a real
+      # deployment keeps the default.
+      RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-10}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
       # Facebook sign-in. Empty means the button is not offered. The redirect URI is
       # built from APP_BASE_URL unless FACEBOOK_REDIRECT_URI overrides it, and it must

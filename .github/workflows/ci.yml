@@ -87,6 +87,9 @@ jobs:
       SECRET_KEY: ci-compose-secret-key-that-is-long-enough-for-hs256
       ENVIRONMENT: development
       WEB_PORT: "8080"
+      # The end-to-end suite signs in once per case from one address, which is more than
+      # the production sign-in limit allows in a minute. This applies to the CI stack only.
+      RATE_LIMIT_LOGIN_PER_MINUTE: "200"
     steps:
       - uses: actions/checkout@v4
       - name: Build both images
