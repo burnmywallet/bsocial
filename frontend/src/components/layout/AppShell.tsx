@@ -8,7 +8,6 @@ import { LegalGate } from '@/features/legal/LegalGate';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/i18n';
-import { useTheme, THEMES } from '@/theme/ThemeProvider';
 import { cn } from '@/lib/utils';
 
 interface ShellNavItem {
@@ -24,7 +23,6 @@ const ROOT_PATHS = ['/home', '/discover', '/search', '/reels', '/messages'];
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const { t } = useI18n();
-  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,11 +50,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (user?.role === 'admin' || user?.role === 'moderator') {
     items.push({ to: '/moderation', label: t('nav.moderation'), icon: <ShieldCheck className="h-5 w-5" /> });
   }
-
-  const cycleTheme = () => {
-    const index = THEMES.indexOf(theme);
-    setTheme(THEMES[(index + 1) % THEMES.length]);
-  };
 
   const handleSignOut = async () => {
     await logout();
@@ -117,10 +110,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="mt-6 space-y-3 px-1">
           {user ? <NotificationBell /> : null}
-          <button type="button" onClick={cycleTheme} className="nav-item w-full" title={t('common.theme')}>
+          <NavLink to="/settings/appearance" className="nav-item" title={t('common.theme')}>
             <Palette className="h-5 w-5" />
-            <span>{t(`themes.${theme}`)}</span>
-          </button>
+            <span>{t('settings.appearance')}</span>
+          </NavLink>
           {user ? (
             <div className="card p-3">
               <div className="flex items-center gap-2.5">
@@ -206,10 +199,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <UserIcon className="h-5 w-5 text-muted" />
                 <span className="text-body">{t('nav.profile')}</span>
               </NavLink>
-              <button type="button" onClick={cycleTheme} className="list-row w-full rounded-xl">
+              <NavLink to="/settings/appearance" className="list-row rounded-xl">
                 <Palette className="h-5 w-5 text-muted" />
-                <span className="text-body">{t(`themes.${theme}`)}</span>
-              </button>
+                <span className="text-body">{t('settings.appearance')}</span>
+              </NavLink>
               <button
                 type="button"
                 onClick={handleSignOut}

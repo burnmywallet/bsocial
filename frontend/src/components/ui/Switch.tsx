@@ -14,34 +14,41 @@ interface SwitchProps {
   compact?: boolean;
 }
 
+/**
+ * A switch, drawn by the platform skin.
+ *
+ * The track and thumb carry no sizes of their own: `--switch-w`, `--switch-h` and
+ * `--switch-thumb` come from the platform layer, so the same control is a Material
+ * switch on Android and the 51x31 iOS switch on iOS without a second component.
+ */
 export function Switch({ checked, onChange, label, hint, disabled, compact = false }: SwitchProps) {
   const id = useId();
+
+  const track = (
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="switch-track"
+      data-compact={compact ? 'true' : undefined}
+    >
+      <span className="switch-thumb" />
+    </button>
+  );
+
   if (compact) {
     return (
       <div className="flex w-[58px] shrink-0 flex-col items-center gap-1">
-        <button
-          id={id}
-          type="button"
-          role="switch"
-          aria-checked={checked}
-          aria-label={label}
-          disabled={disabled}
-          onClick={() => onChange(!checked)}
-          className={`relative h-7 w-11 shrink-0 rounded-full transition-colors ${
-            checked ? 'bg-[color:var(--primary)]' : 'bg-surface-2 ring-1 ring-inset ring-[color:var(--border)]'
-          } disabled:opacity-50`}
-        >
-          <span
-            className={`absolute start-[3px] top-[3px] rounded-full bg-white shadow transition-transform duration-200 ease-out ${
-              checked ? 'translate-x-[16px] rtl:-translate-x-[16px]' : 'translate-x-0'
-            }`}
-            style={{ height: 22, width: 22 }}
-          />
-        </button>
+        {track}
         <span className="text-[10px] leading-none text-muted">{label}</span>
       </div>
     );
   }
+
   return (
     <div className="flex items-start justify-between gap-4 py-2">
       <div>
@@ -50,25 +57,7 @@ export function Switch({ checked, onChange, label, hint, disabled, compact = fal
         </label>
         {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
       </div>
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${
-          checked ? 'bg-[color:var(--primary)]' : 'bg-surface-2'
-        } disabled:opacity-50`}
-      >
-        <span
-          className={`absolute start-[3px] top-[3px] rounded-full bg-white shadow transition-transform duration-200 ease-out ${
-            checked ? 'translate-x-[19px] rtl:-translate-x-[19px]' : 'translate-x-0'
-          }`}
-          style={{ height: 16, width: 16 }}
-        />
-      </button>
+      {track}
     </div>
   );
 }

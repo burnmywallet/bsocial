@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, MonitorSmartphone, Smartphone, TabletSmartphone } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n, type Language } from '@/i18n';
-import { THEMES, useTheme, type ThemeName } from '@/theme/ThemeProvider';
+import { PLATFORMS, THEMES, useTheme, type PlatformChoice, type ThemeName } from '@/theme/ThemeProvider';
 import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
@@ -15,91 +15,160 @@ const previews: Record<ThemeName, string> = {
   ember: 'linear-gradient(135deg,#ffc14d 0%,#ff6b35 55%,#e8541f 100%)',
 };
 
+const platformIcons: Record<PlatformChoice, typeof Smartphone> = {
+  auto: MonitorSmartphone,
+  android: Smartphone,
+  ios: TabletSmartphone,
+};
+
+/**
+ * Appearance, in one place.
+ *
+ * Every choice here is the account's: it is written to the API and read back with
+ * the session, so the same person gets the same look on the next device. Each
+ * change paints immediately and rolls back to what was there before if the server
+ * refuses it.
+ */
 export function AppearanceSettingsPage() {
   const { t, lang, setLang } = useI18n();
-  const { theme, setTheme, reducedMotion, setReducedMotion } = useTheme();
+  const { theme, platform, resolvedPlatform, reducedMotion, setTheme, setPlatform, setReducedMotion } = useTheme();
   const { user, setUser } = useAuth();
   const { push } = useToast();
   const [saving, setSaving] = useState(false);
 
-  const persist = async (patch: Record<string, unknown>) => {
+  const save = async (
+    patch: Record<string, unknown>,
+    rollback: () => void,
+  ) => {
     if (!user) return;
+    const previousUser = user;
     setSaving(true);
     try {
-      const settings = await api.me.updateSettings(patch);
-      setUser({ ...user, settings });
-      push(t('settings.appearanceSaved'), 'success');
+      // The endpoint owns appearance once the backend serves it; until then the
+      // settings route carries the same fields, so either way the account holds it.
+      const settings = await api.me.updatePreferences(patch).catch(async (error) => {
+        if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
+          return api.me.updateSettings(patch);
+        }
+        throw error;
+      });
+      setUser({ ...previousUser, settings });
     } catch (error) {
+      rollback();
+      setUser(previousUser);
       push(error instanceof ApiError ? error.message : t('common.error'), 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const chooseTheme = async (name: ThemeName) => {
+  const chooseTheme = (name: ThemeName) => {
+    const before = theme;
     setTheme(name);
-    await persist({ theme: name });
+    void save({ theme: name }, () => setTheme(before));
   };
 
-  const chooseLanguage = async (next: Language) => {
+  const choosePlatform = (choice: PlatformChoice) => {
+    const before = platform;
+    setPlatform(choice);
+    void save({ platform: choice }, () => setPlatform(before));
+  };
+
+  const chooseLanguage = (next: Language) => {
+    const before = lang;
     setLang(next);
-    await persist({ language: next });
+    void save({ language: next }, () => setLang(before));
   };
 
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-muted">{t('settings.appearanceSubtitle')}</p>
+    <div className="space-y-5">
+      <p className="text-meta text-muted">{t('settings.appearanceSubtitle')}</p>
 
-      <section className="card p-5">
-        <h2 className="text-sm font-semibold">{t('settings.themeLabel')}</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <section className="card p-4">
+        <h2 className="text-title-sm font-semibold">{t('settings.platformLabel')}</h2>
+        <p className="mt-1 text-meta text-muted">{t('settings.platformHint')}</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {PLATFORMS.map((choice) => {
+            const Icon = platformIcons[choice];
+            const active = platform === choice;
+            return (
+              <button
+                key={choice}
+                type="button"
+                onClick={() => choosePlatform(choice)}
+                disabled={saving}
+                aria-pressed={active}
+                className={cn(
+                  'flex min-h-[56px] items-center gap-2.5 rounded-2xl border bg-surface-2 px-3 py-2 text-start transition active:scale-[0.98]',
+                  active ? 'border-[color:var(--primary)] text-text' : 'border-transparent text-muted',
+                )}
+              >
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="min-w-0 flex-1 text-meta font-semibold">
+                  {t(`settings.platform.${choice}`)}
+                  {choice === 'auto' ? (
+                    <span className="block text-caption font-normal text-muted">
+                      {t(`settings.platform.${resolvedPlatform}`)}
+                    </span>
+                  ) : null}
+                </span>
+                {active ? <Check className="h-4 w-4 shrink-0 text-[color:var(--primary-text)]" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="text-title-sm font-semibold">{t('settings.themeLabel')}</h2>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {THEMES.map((name) => (
             <button
               key={name}
               type="button"
               onClick={() => chooseTheme(name)}
               disabled={saving}
-              className={cn(
-                'flex items-center gap-3 rounded-xl border p-3 text-start transition hover:border-[color:var(--primary)]',
-                theme === name && 'border-[color:var(--primary)]',
-              )}
               aria-pressed={theme === name}
+              className={cn(
+                'flex min-h-[56px] items-center gap-3 rounded-2xl border bg-surface-2 p-2.5 text-start transition active:scale-[0.98]',
+                theme === name ? 'border-[color:var(--primary)]' : 'border-transparent',
+              )}
             >
-              <span className="h-10 w-14 rounded-lg" style={{ background: previews[name] }} />
-              <span className="flex-1 text-sm font-medium">{t(`themes.${name}`)}</span>
+              <span className="h-9 w-12 shrink-0 rounded-lg" style={{ background: previews[name] }} />
+              <span className="flex-1 text-meta font-medium">{t(`themes.${name}`)}</span>
               {theme === name ? <Check className="h-4 w-4 text-[color:var(--primary-text)]" /> : null}
             </button>
           ))}
         </div>
       </section>
 
-      <section className="card p-5">
-        <h2 className="text-sm font-semibold">{t('settings.languageLabel')}</h2>
-        <div className="mt-3 flex gap-2">
+      <section className="card p-4">
+        <h2 className="text-title-sm font-semibold">{t('settings.languageLabel')}</h2>
+        <div className="segmented mt-3 max-w-[280px]">
           {(['en', 'ar'] as Language[]).map((code) => (
             <button
               key={code}
               type="button"
               onClick={() => chooseLanguage(code)}
               disabled={saving}
-              className={cn('btn btn-secondary', lang === code && 'border-[color:var(--primary)] text-text')}
+              data-active={lang === code ? 'true' : undefined}
               aria-pressed={lang === code}
             >
               {code === 'en' ? 'English' : 'العربية'}
-              {lang === code ? <Check className="h-3.5 w-3.5" /> : null}
             </button>
           ))}
         </div>
       </section>
 
-      <section className="card p-5">
+      <section className="card p-4">
         <Switch
           label={t('settings.reducedMotion')}
           hint={t('settings.reducedMotionHint')}
           checked={reducedMotion}
           onChange={(value) => {
+            const before = reducedMotion;
             setReducedMotion(value);
-            void persist({ reduced_motion: value });
+            void save({ reduced_motion: value }, () => setReducedMotion(before));
           }}
         />
       </section>

@@ -23,6 +23,7 @@
 @import './components/text.css';
 @import './screens/feed.css';
 @import './screens/reels.css';
+@import './core/platform.css';
 
 @tailwind base;
 @tailwind components;

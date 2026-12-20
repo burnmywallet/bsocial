@@ -15,7 +15,6 @@ interface I18nValue {
   formatNumber: (value: number) => string;
 }
 
-const STORAGE_KEY = 'bsocial.lang';
 const I18nContext = createContext<I18nValue | null>(null);
 
 function readPath(source: unknown, path: string): string | undefined {
@@ -34,20 +33,20 @@ function interpolate(template: string, vars?: Vars): string {
   );
 }
 
-function initialLanguage(): Language {
-  const stored = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
-  if (stored === 'ar' || stored === 'en') return stored;
-  return 'en';
-}
-
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Language>(initialLanguage);
+export function I18nProvider({
+  children,
+  initialLanguage: start = 'en',
+}: {
+  children: ReactNode;
+  /** The account's language, as the session supplies it. */
+  initialLanguage?: Language;
+}) {
+  const [lang, setLangState] = useState<Language>(() => start);
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
-    window.localStorage.setItem(STORAGE_KEY, lang);
   }, [lang, dir]);
 
   const setLang = useCallback((next: Language) => setLangState(next), []);

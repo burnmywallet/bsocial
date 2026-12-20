@@ -33,6 +33,10 @@ export interface Profile {
 export interface Settings {
   language: Language;
   theme: ThemeName;
+  /** Which skin the interface is drawn in; `auto` follows the device. */
+  platform?: 'auto' | 'android' | 'ios';
+  /** `comfortable` is the default; `compact` tightens rows and cards. */
+  density?: 'comfortable' | 'compact';
   reduced_motion: boolean;
   email_notifications: boolean;
   who_can_follow: 'everyone' | 'followers';
