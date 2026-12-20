@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
 import type { Visibility } from '@/lib/types';
@@ -48,7 +49,7 @@ export function ReelComposer({
       onCreated();
     },
     onError: (error) => {
-      toast.push(error instanceof ApiError ? error.message : t('reels.genericError'), 'error');
+      toast.push(errorMessage(error, t, 'reels.genericError'), 'error');
     },
   });
 

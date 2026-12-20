@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { Lock, Users } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
 /**
@@ -36,7 +37,7 @@ export function JoinGroupPage() {
       setSent(true);
       toast.push(t('invite.requested'), 'success');
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('invite.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'invite.error'), 'error'),
   });
 
   if (card.isLoading) return <Skeleton className="h-48 w-full rounded-2xl" />;

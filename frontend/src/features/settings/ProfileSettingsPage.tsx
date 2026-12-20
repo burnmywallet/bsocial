@@ -3,8 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -87,7 +88,7 @@ export function ProfileSettingsPage() {
       setUser(updated);
       push(t('settings.profileSaved'), 'success');
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   };
 
@@ -99,7 +100,7 @@ export function ProfileSettingsPage() {
       setUser(updated);
       push(t('settings.profileSaved'), 'success');
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     } finally {
       setUploading(null);
     }
@@ -112,7 +113,7 @@ export function ProfileSettingsPage() {
       setUser(updated);
       await refreshUser();
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     } finally {
       setUploading(null);
     }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Eye, Mail, Radio, UserCheck } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Field';
@@ -40,7 +41,7 @@ export function PrivacySettingsPage() {
       setSaving(null);
     },
     onError: (error) => {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
       setSaving(null);
     },
   });
