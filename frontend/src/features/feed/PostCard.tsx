@@ -307,7 +307,13 @@ export function PostCard({
             </div>
           ))}
           {post.comment_count > 2 ? (
-            <button type="button" className="ps-1 text-meta text-muted hover:underline" onClick={() => setOpenComments(true)}>
+            <button
+              type="button"
+              // Above the card's click surface: the whole card is a link, and an unpositioned
+              // button under it can be covered by that surface and never receive the click.
+              className="relative z-20 ps-1 text-meta text-muted hover:underline"
+              onClick={() => setOpenComments(true)}
+            >
               {t('feed.commentsCount', { count: post.comment_count })}
             </button>
           ) : null}

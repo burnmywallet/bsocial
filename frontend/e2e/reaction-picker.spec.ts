@@ -45,7 +45,9 @@ test.afterAll(async () => {
 
 async function openThread(page: Page) {
   await page.goto(`/p/${postId}`);
-  await page.getByRole('button', { name: /comment|تعليق/i }).first().click();
+  // The card also shows a "3 comments" counter; the action bar's own button is the one
+  // that opens the thread, so match that name exactly.
+  await page.getByRole('button', { name: /^(comment|تعليق)$/i }).first().click();
   const trigger = page.locator('li button[aria-expanded]').first();
   await expect(trigger).toBeVisible();
   // The thread's own fetch changes the card's height; measure only once it has landed.
