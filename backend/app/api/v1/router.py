@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     account,
     admin,
     admin_dashboard,
+    admin_trend,
     auth,
     content,
     facebook,
@@ -51,4 +52,5 @@ api_router.include_router(search.router)
 api_router.include_router(messaging.router)
 api_router.include_router(realtime.router)
 api_router.include_router(admin.router)
+api_router.include_router(admin_trend.router)
 api_router.include_router(admin_dashboard.router)

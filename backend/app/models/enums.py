@@ -14,6 +14,9 @@ class UserRole(StrEnum):
     USER = "user"
     MODERATOR = "moderator"
     ADMIN = "admin"
+    # The owner's own role: everything an admin can do, plus the switches an admin must
+    # not be able to flip for themselves - roles, trend, platform settings.
+    SUPER_ADMIN = "super_admin"
 
 
 class UserStatus(StrEnum):

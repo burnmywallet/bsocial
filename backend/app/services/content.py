@@ -202,6 +202,15 @@ def feed(db: Session, viewer: User, *, scope: str = "following", limit: int = 20
         if len(visible) >= limit:
             break
 
+    # The trend weighs in after the window is chosen: a boosted post rises inside what the
+    # reader was going to see anyway, a suppressed one falls behind it, and nothing new is
+    # pulled in or hidden. Only the discover scope is weighted - a personal feed stays the
+    # people you chose to follow, in the order they wrote.
+    if scope == "discover" and visible:
+        from app.services import trend as trend_service
+
+        visible = trend_service.rank(db, visible)
+
     next_cursor = None
     if len(visible) == limit:
         last = visible[-1].content

@@ -72,9 +72,11 @@ __all__ = [
     "Session",
     "Story",
     "StoryView",
+    "TrendSignal",
     "TwoFactorBackupCode",
     "User",
     "UserSettings",
     "UserTitle",
 ]
 from app.models.titles import UserTitle
+from app.models.trend import TrendSignal
