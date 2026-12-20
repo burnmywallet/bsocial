@@ -12,6 +12,7 @@
 #   ./run-first.sh --force         allow rewriting settings that already exist
 #
 # Nothing here is a deployment: it is the local, single-machine setup.
+# The full guide, from zero to a running stack, is RUN-FIRST.md in this directory.
 
 set -euo pipefail
 
