@@ -16,12 +16,19 @@ class Story(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     Deletion is logical for the row (an author may still want the archive later),
     but reads filter on `expires_at`, so an expired story is simply not there.
+
+    `author_id` is the person who published it. `container_id` is the page it was
+    published for, and is empty for a personal story: the audience of a personal story
+    is its author's profile, while a page story belongs to the page.
     """
 
     __tablename__ = "stories"
 
     author_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    container_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("content_containers.id", ondelete="CASCADE")
     )
     media_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("media_files.id", ondelete="SET NULL")
@@ -34,6 +41,7 @@ class Story(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (
         CheckConstraint("media_id IS NOT NULL OR body IS NOT NULL", name="story_needs_content"),
         Index("ix_stories_author_expires", "author_id", "expires_at"),
+        Index("ix_stories_container_expires", "container_id", "expires_at"),
         Index("ix_stories_expires", "expires_at"),
     )
 

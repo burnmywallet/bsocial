@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { BarChart3, Plus, UserMinus, Users } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Plus, UserMinus, Users } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import type { PageCategory, SocialPage } from '@/lib/types';
+import type { PageCategory, SocialPage, Story } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -11,6 +11,9 @@ import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { PostCard } from '@/features/feed/PostCard';
+import { Composer } from '@/features/feed/Composer';
+import { ReelComposer } from '@/features/reels/ReelComposer';
+import { StoryComposer } from '@/features/stories/StoryComposer';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/features/auth/AuthProvider';
 
@@ -244,19 +247,32 @@ function CreatePageModal({
   );
 }
 
+type PublishKind = 'post' | 'story' | 'reel';
+
 export function PageDetailPage() {
   const { slug = '' } = useParams();
   const { t, formatDateTime } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [draft, setDraft] = useState('');
+  const [publishKind, setPublishKind] = useState<PublishKind>('post');
+  const [openStory, setOpenStory] = useState<number | null>(null);
 
   const pageQuery = useQuery({ queryKey: ['page', slug], queryFn: () => api.pages.bySlug(slug) });
   const page = pageQuery.data;
   const posts = useQuery({
     queryKey: ['page-posts', page?.id],
     queryFn: () => api.pages.posts(page!.id),
+    enabled: Boolean(page?.id),
+  });
+  const stories = useQuery({
+    queryKey: ['page-stories', page?.id],
+    queryFn: () => api.pages.stories(page!.id),
+    enabled: Boolean(page?.id),
+  });
+  const reels = useQuery({
+    queryKey: ['page-reels', page?.id],
+    queryFn: () => api.pages.reels(page!.id),
     enabled: Boolean(page?.id),
   });
   const analytics = useQuery({
@@ -279,14 +295,18 @@ export function PageDetailPage() {
     onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
   });
 
-  const publish = useMutation({
-    mutationFn: (body: string) => api.pages.createPost(page!.id, { body }),
-    onSuccess: () => {
-      setDraft('');
-      void queryClient.invalidateQueries({ queryKey: ['page-posts', page?.id] });
-      void queryClient.invalidateQueries({ queryKey: ['page', slug] });
-      void queryClient.invalidateQueries({ queryKey: ['page-analytics', page?.id] });
-    },
+  // Whatever a page publishes moves the same counters, so one refresh covers all three.
+  const published = () => {
+    for (const key of ['page-posts', 'page-stories', 'page-reels', 'page-analytics']) {
+      void queryClient.invalidateQueries({ queryKey: [key, page?.id] });
+    }
+    void queryClient.invalidateQueries({ queryKey: ['page', slug] });
+    void queryClient.invalidateQueries({ queryKey: ['pages'] });
+  };
+
+  const removeReel = useMutation({
+    mutationFn: (reelId: string) => api.reels.remove(reelId),
+    onSuccess: published,
     onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
   });
 
@@ -424,30 +444,66 @@ export function PageDetailPage() {
       </section>
 
       {page.can_post ? (
-        <form
-          className="card space-y-2 p-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const body = draft.trim();
-            if (!body) return;
-            publish.mutate(body);
-          }}
-        >
-          <textarea
-            className="input min-h-[90px]"
-            placeholder={t('pages.composerPlaceholder')}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            maxLength={5000}
-            dir="auto"
-          />
-          <div className="flex justify-end">
-            <Button type="submit" size="sm" loading={publish.isPending} disabled={!draft.trim()}>
-              {t('pages.publish')}
-            </Button>
+        <section className="card p-4">
+          <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="tablist" aria-label={t('pages.publishTitle')}>
+            {(['post', 'story', 'reel'] as PublishKind[]).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                role="tab"
+                aria-selected={publishKind === kind}
+                className={
+                  publishKind === kind
+                    ? 'flex-1 rounded-lg bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold shadow-sm'
+                    : 'flex-1 rounded-lg px-3 py-1.5 text-xs text-muted'
+                }
+                onClick={() => setPublishKind(kind)}
+              >
+                {kind === 'post' ? t('pages.postTab') : kind === 'story' ? t('pages.storyTab') : t('pages.reelTab')}
+              </button>
+            ))}
           </div>
-        </form>
+          <div className="mt-3">
+            {publishKind === 'post' ? (
+              <Composer
+                avatarUrl={page.avatar?.url ?? null}
+                displayName={page.name}
+                onCreated={published}
+                pageId={page.id}
+                variant="plain"
+                placeholder={t('pages.composerPlaceholder')}
+              />
+            ) : publishKind === 'story' ? (
+              <StoryComposer inline pageId={page.id} onCreated={published} />
+            ) : (
+              <ReelComposer inline pageId={page.id} onCreated={published} />
+            )}
+          </div>
+        </section>
       ) : null}
+
+      {(stories.data?.items.length ?? 0) > 0 ? (
+        <section className="card p-4">
+          <h2 className="text-sm font-semibold">{t('pages.storiesTitle')}</h2>
+          <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+            {(stories.data?.items ?? []).map((story, index) => (
+              <PageStoryTile key={story.id} story={story} onOpen={() => setOpenStory(index)} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <PageStoryViewer
+        stories={stories.data?.items ?? []}
+        index={openStory}
+        accent={page.accent}
+        onClose={() => setOpenStory(null)}
+        onIndex={setOpenStory}
+        onRemoved={() => {
+          setOpenStory(null);
+          published();
+        }}
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
         <section className="space-y-3">
@@ -464,6 +520,47 @@ export function PageDetailPage() {
               onRemoved={() => queryClient.invalidateQueries({ queryKey: ['page-posts', page.id] })}
             />
           ))}
+        {(reels.data?.items.length ?? 0) > 0 ? (
+          <section className="card p-4">
+            <h2 className="text-sm font-semibold">{t('pages.reelsTitle')}</h2>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {(reels.data?.items ?? []).map((reel) => (
+                <article key={reel.id} className="overflow-hidden rounded-xl border bg-black/20">
+                  {reel.media ? (
+                    <video
+                      src={reel.media.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="aspect-[9/16] w-full bg-black object-cover"
+                    />
+                  ) : null}
+                  <div className="space-y-1 p-2">
+                    {reel.caption ? (
+                      <p className="line-clamp-2 text-xs" dir="auto">
+                        {reel.caption}
+                      </p>
+                    ) : null}
+                    <div className="flex items-center justify-between text-[11px] text-muted">
+                      <span>
+                        {reel.reaction_count} ♥ · {reel.comment_count} 💬
+                      </span>
+                      {reel.can_delete ? (
+                        <button
+                          type="button"
+                          className="hover:text-[color:var(--danger)]"
+                          onClick={() => removeReel.mutate(reel.id)}
+                        >
+                          {t('common.delete')}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
         </section>
 
         <aside className="space-y-4">
@@ -546,5 +643,112 @@ export function PageDetailPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** One of the page's live stories: the picture is the story, as in the tray. */
+function PageStoryTile({ story, onOpen }: { story: Story; onOpen: () => void }) {
+  const { t } = useI18n();
+  const isVideo = story.media !== null && story.media.width === null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={t('pages.openStory')}
+      className="group flex w-20 shrink-0 flex-col items-center gap-1"
+    >
+      <span className="relative block h-28 w-20 overflow-hidden rounded-2xl border-2 border-[color:var(--primary)] transition-transform group-hover:scale-[1.03]">
+        {story.media && !isVideo ? (
+          <img src={story.media.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+        ) : story.media && isVideo ? (
+          <video src={story.media.url} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+        ) : (
+          <span
+            className="flex h-full w-full items-center justify-center overflow-hidden p-1.5 text-center text-[10px] leading-tight text-white"
+            style={{ background: story.background ?? 'var(--gradient)' }}
+          >
+            <span className="line-clamp-4" dir="auto">
+              {story.body ?? ''}
+            </span>
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** The page's story, opened from its own surface: same content, its own view count. */
+function PageStoryViewer({
+  stories,
+  index,
+  accent,
+  onClose,
+  onIndex,
+  onRemoved,
+}: {
+  stories: Story[];
+  index: number | null;
+  accent: string;
+  onClose: () => void;
+  onIndex: (index: number) => void;
+  onRemoved: () => void;
+}) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const current = index === null ? undefined : stories[index];
+  const remove = useMutation({
+    mutationFn: (storyId: string) => api.stories.remove(storyId),
+    onSuccess: onRemoved,
+    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+  });
+
+  return (
+    <Modal open={Boolean(current)} onClose={onClose} title={t('pages.storiesTitle')}>
+      {current ? (
+        <div className="space-y-3">
+          <div
+            className="flex max-h-[55vh] min-h-[220px] items-center justify-center overflow-hidden rounded-2xl"
+            style={{ background: current.background ?? accent }}
+          >
+            {current.media ? (
+              current.media.width === null ? (
+                <video src={current.media.url} controls className="max-h-[55vh] w-full" />
+              ) : (
+                <img src={current.media.url} alt="" className="max-h-[55vh] w-full object-contain" />
+              )
+            ) : (
+              <p className="p-6 text-center text-lg font-semibold text-white">{current.body}</p>
+            )}
+          </div>
+          {current.media && current.body ? <p className="text-sm">{current.body}</p> : null}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-muted">{t('stories.viewers', { count: current.view_count })}</span>
+            <div className="flex items-center gap-1">
+              {current.can_delete ? (
+                <Button size="sm" variant="ghost" onClick={() => remove.mutate(current.id)} loading={remove.isPending}>
+                  {t('stories.delete')}
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={index === null || index === 0}
+                onClick={() => onIndex((index ?? 0) - 1)}
+              >
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={index === null || index >= stories.length - 1}
+                onClick={() => onIndex((index ?? 0) + 1)}
+              >
+                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </Modal>
   );
 }

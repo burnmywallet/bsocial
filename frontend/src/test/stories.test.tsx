@@ -134,3 +134,48 @@ describe('stories tray', () => {
     await waitFor(() => expect(createMock).toHaveBeenCalledWith({ body: 'my first story', media_id: null }));
   });
 });
+
+describe('a page story in the tray', () => {
+  const pageItem = (canDelete: boolean) => ({
+    items: [
+      {
+        author: null,
+        page: { id: 'pg1', slug: 'nile-roast', name: 'Nile Roasters', accent: '#8b5cf6', avatar: null },
+        all_seen: false,
+        stories: [
+          {
+            id: 's9',
+            body: 'page story',
+            background: null,
+            media: null,
+            created_at: new Date().toISOString(),
+            expires_at: new Date().toISOString(),
+            seen: false,
+            view_count: 3,
+            is_mine: false,
+            source: { kind: 'page', name: 'Nile Roasters', slug: 'nile-roast' },
+            can_delete: canDelete,
+          },
+        ],
+      },
+    ],
+  });
+
+  it('shows the page as the owner and never offers a delete the server refuses', async () => {
+    trayMock.mockReset().mockResolvedValue(pageItem(false));
+    const user = userEvent.setup();
+    wrap();
+    await user.click(await screen.findByRole('button', { name: /nile roasters/i }));
+    expect((await screen.findAllByText('page story')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /delete story/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/views/)).not.toBeInTheDocument();
+  });
+
+  it('offers the delete when the server says this viewer may remove it', async () => {
+    trayMock.mockReset().mockResolvedValue(pageItem(true));
+    const user = userEvent.setup();
+    wrap();
+    await user.click(await screen.findByRole('button', { name: /nile roasters/i }));
+    expect(await screen.findByRole('button', { name: /delete story/i })).toBeInTheDocument();
+  });
+});

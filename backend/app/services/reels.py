@@ -12,17 +12,19 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import func, or_, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.models import Comment, Content, Follow, MediaFile, PostMedia, Reel, User
-from app.models.enums import AudienceVisibility, ContentType, FollowStatus, MediaKind
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from app.models import Comment, Content, ContentContainer, Follow, MediaFile, Page, PostMedia, Reel, User
+from app.models.enums import AudienceVisibility, ContainerKind, ContentType, FollowStatus, MediaKind
+from app.schemas.content import PostSource
 from app.schemas.reels import MAX_CAPTION, ReelOut
 from app.schemas.user import MediaOut
 from app.services import audit, permissions
 from app.services import media as media_service
+from app.services import pages as page_service
 from app.services import profiles as profile_service
 from app.services.content import MAX_PAGE, _counts, _my_reactions, decode_cursor, encode_cursor
 
@@ -60,8 +62,23 @@ def hashtags_of(reel: Reel) -> list[str]:
 
 
 def create_reel(db: Session, author: User, *, media_id: uuid.UUID, caption: str | None,
-                visibility: AudienceVisibility) -> Reel:
-    container = permissions.user_container(db, author)
+                visibility: AudienceVisibility, page: Page | None = None) -> Reel:
+    """Publish a reel, as a person or as a page.
+
+    A page's reel lives in the page's container, exactly like a page post, so the same
+    permission check decides who may publish it: the page's team, never a follower. The
+    page is the audience, so a page reel is public whatever the payload asked for.
+    """
+    if page is None:
+        container = permissions.user_container(db, author)
+        audience = visibility
+    else:
+        if page.deleted_at is not None:
+            raise NotFoundError("Page not found")
+        if page_service.role_of(db, page, author) not in page_service.POSTING_ROLES:
+            raise ForbiddenError("Only the page's team can post as the page")
+        container = page.container
+        audience = AudienceVisibility.PUBLIC
     permissions.require(db, author, permissions.Capability.CREATE, container=container)
 
     text = (caption or "").strip()
@@ -90,7 +107,7 @@ def create_reel(db: Session, author: User, *, media_id: uuid.UUID, caption: str 
     content = Content(
         container_id=container.id,
         author_id=author.id,
-        visibility=visibility,
+        visibility=audience,
         content_type=ContentType.REEL,
         stream_channel=REEL_STREAM,
     )
@@ -101,7 +118,11 @@ def create_reel(db: Session, author: User, *, media_id: uuid.UUID, caption: str 
     reel = Reel(content_id=content.id, media_id=media.id, caption=text or None, hashtags=_hashtag_index(tags))
     db.add(reel)
     db.flush()
-    audit.record(db, action="content.reel_created", actor_id=author.id, target_type="reel", target_id=reel.id)
+    if page is not None:
+        audit.record(db, action="pages.reel_created", actor_id=author.id, target_type="reel",
+                     target_id=reel.id, metadata={"page_id": str(page.id)})
+    else:
+        audit.record(db, action="content.reel_created", actor_id=author.id, target_type="reel", target_id=reel.id)
     return reel
 
 
@@ -149,7 +170,22 @@ def feed(db: Session, viewer: User, *, scope: str = "discover", tag: str | None 
         followed = select(Follow.following_id).where(
             Follow.follower_id == viewer.id, Follow.status == FollowStatus.ACCEPTED
         )
-        stmt = stmt.where(or_(Content.author_id == viewer.id, Content.author_id.in_(followed)))
+        # A person's reels come from the people they follow; a page's reels come from the
+        # pages they follow. Following the page is what subscribes someone to its reels,
+        # not following whichever manager happened to upload one.
+        page_containers = page_service.followed_page_containers(db, viewer)
+        stmt = stmt.join(ContentContainer, ContentContainer.id == Content.container_id).where(
+            or_(
+                and_(
+                    ContentContainer.kind == ContainerKind.USER,
+                    or_(Content.author_id == viewer.id, Content.author_id.in_(followed)),
+                ),
+                and_(
+                    ContentContainer.kind == ContainerKind.PAGE,
+                    Content.container_id.in_(page_containers),
+                ),
+            )
+        )
     elif scope == "discover":
         stmt = stmt.where(Content.visibility == AudienceVisibility.PUBLIC)
     else:
@@ -185,10 +221,17 @@ def feed(db: Session, viewer: User, *, scope: str = "discover", tag: str | None 
 
 
 def by_author(db: Session, author: User, viewer: User | None, *, limit: int = 20) -> list[Reel]:
+    # A person's timeline is their personal container only: a page's reel is the page's
+    # content and must not appear on the profile of whoever uploaded it.
     stmt = (
         select(Reel)
         .join(Content, Reel.content_id == Content.id)
-        .where(Content.author_id == author.id, Content.deleted_at.is_(None))
+        .join(ContentContainer, ContentContainer.id == Content.container_id)
+        .where(
+            Content.author_id == author.id,
+            Content.deleted_at.is_(None),
+            ContentContainer.kind == ContainerKind.USER,
+        )
         .order_by(Content.created_at.desc())
         .limit(limit * 4)
     )
@@ -198,6 +241,53 @@ def by_author(db: Session, author: User, viewer: User | None, *, limit: int = 20
         if reel.media_id is not None and permissions.can_view_content(db, reel.content, viewer)
     ]
     return rows[:limit]
+
+
+def page_reels(db: Session, page: Page, viewer: User | None, *, limit: int = 20) -> list[Reel]:
+    """A page's reels, newest first, for the page's own surface."""
+    if page.deleted_at is not None:
+        raise NotFoundError("Page not found")
+    stmt = (
+        select(Reel)
+        .join(Content, Reel.content_id == Content.id)
+        .where(
+            Content.container_id == page.container_id,
+            Content.deleted_at.is_(None),
+            Reel.media_id.is_not(None),
+        )
+        .order_by(Content.created_at.desc())
+        .limit(limit * 4)
+    )
+    visible = [reel for reel in db.scalars(stmt) if permissions.can_view_content(db, reel.content, viewer)]
+    return visible[:limit]
+
+
+def _page_sources(db: Session, reels: list[Reel]) -> dict[uuid.UUID, PostSource | None]:
+    """The page each reel belongs to, keyed by content id. Attribution, nothing more."""
+    container_ids = {reel.content.container_id for reel in reels if reel.content is not None}
+    if not container_ids:
+        return {}
+    containers = {
+        container.id: container
+        for container in db.scalars(select(ContentContainer).where(ContentContainer.id.in_(container_ids)))
+    }
+    page_containers = {
+        container_id for container_id, container in containers.items() if container.kind == ContainerKind.PAGE
+    }
+    pages = {
+        page.container_id: page
+        for page in db.scalars(select(Page).where(Page.container_id.in_(page_containers)))
+    } if page_containers else {}
+    out: dict[uuid.UUID, PostSource | None] = {}
+    for reel in reels:
+        container = containers.get(reel.content.container_id) if reel.content is not None else None
+        page = pages.get(container.id) if container is not None and container.kind == ContainerKind.PAGE else None
+        out[reel.content_id] = (
+            PostSource(kind="page", name=page.name, slug=page.slug)
+            if page is not None and page.deleted_at is None
+            else None
+        )
+    return out
 
 
 def serialize(db: Session, viewer: User | None, reels: list[Reel]) -> list[ReelOut]:
@@ -212,6 +302,7 @@ def serialize(db: Session, viewer: User | None, reels: list[Reel]) -> list[ReelO
         .group_by(Comment.content_id)
     ).all()
     comment_counts = {row[0]: int(row[1]) for row in comment_rows}
+    sources = _page_sources(db, reels)
 
     out: list[ReelOut] = []
     for reel in reels:
@@ -239,6 +330,7 @@ def serialize(db: Session, viewer: User | None, reels: list[Reel]) -> list[ReelO
                 else None,
                 visibility=content.visibility,
                 created_at=content.created_at,
+                source=sources.get(content.id),
                 author=profile_service.card_for(db, author, viewer) if author else None,
                 reaction_count=reaction_counts.get(content.id, 0),
                 comment_count=comment_counts.get(content.id, 0),

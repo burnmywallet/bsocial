@@ -8,6 +8,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import AudienceVisibility, ReactionKind
+from app.schemas.content import PostSource
 from app.schemas.user import MediaOut, UserCard
 
 MAX_CAPTION = 2200
@@ -35,6 +36,8 @@ class ReelOut(BaseModel):
     media: MediaOut | None
     visibility: AudienceVisibility
     created_at: datetime
+    # The page a reel belongs to, when it was published as one. Attribution only.
+    source: PostSource | None = None
     author: UserCard
     reaction_count: int
     comment_count: int

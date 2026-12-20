@@ -17,6 +17,8 @@ import pytest
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 PREVIOUS_REVISION = "38bca0238587"
+# The revision before stories could belong to a page.
+PAGE_STORY_PREVIOUS = "c4f6a8b02d35"
 
 
 def _scratch_database() -> tuple[str, str]:
@@ -156,6 +158,124 @@ def test_downgrade_completes_when_nothing_would_be_lost(scratch):
         assert "sticker_id" not in _body_constraint(connection)
         assert "length(body)" in _body_constraint(connection)
         assert connection.execute("SELECT count(*) FROM posts").fetchone()[0] == 1
+    finally:
+        connection.close()
+
+    assert _alembic(scratch, "upgrade", "head").returncode == 0
+
+
+# ------------------------------------------------------- stories a page publishes
+
+
+def _story(connection, *, body: str, container_id=None) -> None:
+    user_id, story_id = uuid.uuid4(), uuid.uuid4()
+    connection.execute(
+        "INSERT INTO users (id, email, username, password_hash, role, status, failed_login_count) "
+        "VALUES (%s, %s, %s, 'x', 'user', 'active', 0)",
+        (user_id, f"{user_id}@example.com", f"user{user_id.hex[:8]}"),
+    )
+    if container_id is None:
+        connection.execute(
+            "INSERT INTO stories (id, author_id, body, expires_at) "
+            "VALUES (%s, %s, %s, now() + interval '1 day')",
+            (story_id, user_id, body),
+        )
+        return
+    connection.execute(
+        "INSERT INTO stories (id, author_id, container_id, body, expires_at) "
+        "VALUES (%s, %s, %s, %s, now() + interval '1 day')",
+        (story_id, user_id, container_id, body),
+    )
+
+
+def _page_container(connection, owner_id) -> uuid.UUID:
+    container_id = uuid.uuid4()
+    connection.execute(
+        "INSERT INTO content_containers (id, kind, owner_id, is_active) VALUES (%s, 'page', %s, true)",
+        (container_id, owner_id),
+    )
+    return container_id
+
+
+def _user(connection) -> uuid.UUID:
+    user_id = uuid.uuid4()
+    connection.execute(
+        "INSERT INTO users (id, email, username, password_hash, role, status, failed_login_count) "
+        "VALUES (%s, %s, %s, 'x', 'user', 'active', 0)",
+        (user_id, f"{user_id}@example.com", f"user{user_id.hex[:8]}"),
+    )
+    return user_id
+
+
+def _story_columns(connection) -> set[str]:
+    return {
+        row[0]
+        for row in connection.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'stories'"
+        ).fetchall()
+    }
+
+
+def test_upgrade_allows_a_page_story(scratch):
+    assert _alembic(scratch, "upgrade", "head").returncode == 0
+    connection = psycopg.connect(scratch, autocommit=True)
+    try:
+        owner = _user(connection)
+        container = _page_container(connection, owner)
+        _story(connection, body="as the page", container_id=container)
+        assert "container_id" in _story_columns(connection)
+        stored = connection.execute("SELECT container_id FROM stories").fetchone()
+        assert stored[0] == container
+    finally:
+        connection.close()
+
+
+def test_downgrade_refuses_while_a_page_story_exists(scratch):
+    assert _alembic(scratch, "upgrade", "head").returncode == 0
+    connection = psycopg.connect(scratch, autocommit=True)
+    try:
+        owner = _user(connection)
+        container = _page_container(connection, owner)
+        _story(connection, body="as the page", container_id=container)
+        _story(connection, body="as myself")
+    finally:
+        connection.close()
+
+    refused = _alembic(scratch, "downgrade", PAGE_STORY_PREVIOUS)
+    assert refused.returncode != 0
+    assert "Downgrade stopped" in refused.stderr
+    assert "1 row(s) in stories" in refused.stderr
+
+    # Refused means untouched: the column is still there and both stories are exactly as they
+    # were, the page's story still pointing at its page.
+    connection = psycopg.connect(scratch, autocommit=True)
+    try:
+        assert "container_id" in _story_columns(connection)
+        rows = connection.execute("SELECT body, container_id FROM stories ORDER BY body").fetchall()
+        assert [(row[0], row[1] is not None) for row in rows] == [
+            ("as myself", False),
+            ("as the page", True),
+        ]
+        assert connection.execute("SELECT count(*) FROM stories WHERE container_id IS NOT NULL").fetchone()[0] == 1
+    finally:
+        connection.close()
+
+
+def test_downgrade_completes_when_no_story_belongs_to_a_page(scratch):
+    assert _alembic(scratch, "upgrade", "head").returncode == 0
+    connection = psycopg.connect(scratch, autocommit=True)
+    try:
+        _story(connection, body="as myself")
+    finally:
+        connection.close()
+
+    downgraded = _alembic(scratch, "downgrade", PAGE_STORY_PREVIOUS)
+    assert downgraded.returncode == 0, downgraded.stderr
+
+    connection = psycopg.connect(scratch, autocommit=True)
+    try:
+        assert "container_id" not in _story_columns(connection)
+        assert connection.execute("SELECT count(*) FROM stories").fetchone()[0] == 1
     finally:
         connection.close()
 

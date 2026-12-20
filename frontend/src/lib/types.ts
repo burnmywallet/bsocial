@@ -570,10 +570,21 @@ export interface Story {
   seen: boolean;
   view_count: number;
   is_mine: boolean;
+  source: PostSource | null;
+  can_delete: boolean;
+}
+
+export interface PageStoryCard {
+  id: string;
+  slug: string;
+  name: string;
+  accent: string;
+  avatar: Media | null;
 }
 
 export interface StoryTrayItem {
-  author: UserCard;
+  author: UserCard | null;
+  page?: PageStoryCard | null;
   stories: Story[];
   all_seen: boolean;
 }
@@ -586,6 +597,7 @@ export interface Reel {
   media: Media | null;
   visibility: Visibility;
   created_at: string;
+  source: PostSource | null;
   author: UserCard;
   reaction_count: number;
   comment_count: number;

@@ -21,9 +21,13 @@ from app.schemas.pages import (
     PageRoleUpdate,
     PageUpdate,
 )
+from app.schemas.reels import ReelCreate, ReelOut
+from app.schemas.stories import StoryCreate, StoryOut
 from app.services import content as content_service
 from app.services import pages as page_service
 from app.services import profiles as profile_service
+from app.services import reels as reel_service
+from app.services import stories as story_service
 
 router = APIRouter(prefix="/pages", tags=["pages"])
 
@@ -161,6 +165,50 @@ def create_page_post(page_id: uuid.UUID, payload: PostCreate, db: DbSession, use
     page = page_service.get_page(db, page_id, user)
     post = page_service.create_page_post(db, user, page, payload)
     return FeedPage(items=content_service.serialize_posts(db, user, [post]), next_cursor=None, scope="page")
+
+
+@router.get("/{page_id}/reels")
+def page_reels(
+    page_id: uuid.UUID,
+    db: DbSession,
+    viewer: OptionalUser,
+    limit: Annotated[int, Query(ge=1, le=30)] = 20,
+) -> dict:
+    page = page_service.get_page(db, page_id, viewer)
+    reels = reel_service.page_reels(db, page, viewer, limit=limit)
+    return {"items": reel_service.serialize(db, viewer, reels), "total": len(reels)}
+
+
+@router.post("/{page_id}/reels", response_model=ReelOut, status_code=status.HTTP_201_CREATED)
+def create_page_reel(page_id: uuid.UUID, payload: ReelCreate, db: DbSession, user: CurrentUser) -> ReelOut:
+    """Publish a reel as the page. The page's team only, and public like the page."""
+    page = page_service.get_page(db, page_id, user)
+    reel = reel_service.create_reel(
+        db,
+        user,
+        media_id=payload.media_id,
+        caption=payload.caption,
+        visibility=payload.visibility,
+        page=page,
+    )
+    return reel_service.serialize(db, user, [reel])[0]
+
+
+@router.get("/{page_id}/stories")
+def page_stories(page_id: uuid.UUID, db: DbSession, viewer: OptionalUser) -> dict:
+    page = page_service.get_page(db, page_id, viewer)
+    stories = story_service.page_stories(db, page, viewer)
+    return {"items": story_service.serialize(db, viewer, stories), "total": len(stories)}
+
+
+@router.post("/{page_id}/stories", response_model=StoryOut, status_code=status.HTTP_201_CREATED)
+def create_page_story(page_id: uuid.UUID, payload: StoryCreate, db: DbSession, user: CurrentUser) -> StoryOut:
+    """Publish a story as the page. It expires after 24 hours like any other story."""
+    page = page_service.get_page(db, page_id, user)
+    story = story_service.create_story(
+        db, user, media_id=payload.media_id, body=payload.body, background=payload.background, page=page
+    )
+    return story_service.story_out(db, story, user, seen=True, view_count=0)
 
 
 @router.get("/{page_id}/analytics", response_model=PageAnalytics)

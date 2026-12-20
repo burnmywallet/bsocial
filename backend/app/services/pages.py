@@ -38,6 +38,7 @@ from app.models.enums import (
     AudienceVisibility,
     ContainerKind,
     ContainerRole,
+    ContentType,
     MediaKind,
     PageCategory,
     UserStatus,
@@ -47,6 +48,7 @@ from app.schemas.pages import PageOut
 from app.services import audit, permissions
 from app.services import media as media_service
 from app.services import profiles as profile_service
+from app.services import stickers as sticker_service
 
 MAX_NAME = 120
 MAX_ABOUT = 2000
@@ -105,7 +107,11 @@ def _post_count(db: Session, page: Page) -> int:
             select(func.count())
             .select_from(Post)
             .join(Content, Post.content_id == Content.id)
-            .where(Content.container_id == page.container_id, Content.deleted_at.is_(None))
+            .where(
+                Content.container_id == page.container_id,
+                Content.deleted_at.is_(None),
+                Content.content_type == ContentType.POST,
+            )
         )
         or 0
     )
@@ -392,12 +398,19 @@ def create_page_post(db: Session, author: User, page: Page, payload: PostCreate)
             raise ValidationError("That media cannot be attached to a post")
         media_rows.append(media)
 
+    if payload.sticker_id:
+        if media_rows:
+            raise ValidationError("A post can carry a sticker or attachments, not both")
+        if not sticker_service.exists(payload.sticker_id):
+            raise ValidationError("Unknown sticker")
+
     content = Content(
         container_id=page.container_id,
         author_id=author.id,
         # The page is public; the post keeps the ordinary public audience and the
         # container check stays the only thing that decides who may read it.
         visibility=AudienceVisibility.PUBLIC,
+        content_type=ContentType.POST,
     )
     db.add(content)
     db.flush()
@@ -407,6 +420,7 @@ def create_page_post(db: Session, author: User, page: Page, payload: PostCreate)
         background=payload.background,
         link_url=payload.link_url,
         location=payload.location,
+        sticker_id=payload.sticker_id,
     )
     db.add(post)
     db.flush()

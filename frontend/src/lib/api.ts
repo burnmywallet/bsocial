@@ -549,8 +549,25 @@ export const api = {
     removeMember: (id: string, memberId: string) =>
       rawRequest<{ message: string }>(`/pages/${id}/team/${memberId}`, { method: 'DELETE' }),
     posts: (id: string) => rawRequest<FeedPage>(`/pages/${id}/posts`),
-    createPost: (id: string, input: { body: string; visibility?: Visibility }) =>
-      rawRequest<FeedPage>(`/pages/${id}/posts`, { method: 'POST', body: input }),
+    createPost: (
+      id: string,
+      input: {
+        body: string;
+        visibility?: Visibility;
+        media_ids?: string[];
+        sticker_id?: string | null;
+        link_url?: string | null;
+        location?: string | null;
+        background?: string | null;
+      },
+    ) => rawRequest<FeedPage>(`/pages/${id}/posts`, { method: 'POST', body: input }),
+    reels: (id: string, limit = 20) =>
+      rawRequest<{ items: Reel[]; total: number }>(`/pages/${id}/reels?limit=${limit}`),
+    createReel: (id: string, input: { media_id: string; caption?: string | null; visibility?: Visibility }) =>
+      rawRequest<Reel>(`/pages/${id}/reels`, { method: 'POST', body: input }),
+    stories: (id: string) => rawRequest<{ items: Story[]; total: number }>(`/pages/${id}/stories`),
+    createStory: (id: string, input: { body?: string; media_id?: string | null; background?: string | null }) =>
+      rawRequest<Story>(`/pages/${id}/stories`, { method: 'POST', body: input }),
     analytics: (id: string) => rawRequest<PageAnalytics>(`/pages/${id}/analytics`),
   },
   stories: {

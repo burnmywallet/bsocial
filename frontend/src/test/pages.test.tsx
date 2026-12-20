@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from '@/i18n';
@@ -14,6 +15,11 @@ const followMock = vi.fn();
 const analyticsMock = vi.fn();
 const teamMock = vi.fn();
 const createPostMock = vi.fn();
+const reelsMock = vi.fn();
+const storiesMock = vi.fn();
+const createReelMock = vi.fn();
+const createStoryMock = vi.fn();
+const uploadMock = vi.fn();
 
 vi.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ user: { id: 'me', username: 'me' }, status: 'authenticated' }),
@@ -31,9 +37,16 @@ vi.mock('@/lib/api', () => ({
       analytics: () => analyticsMock(),
       team: () => teamMock(),
       createPost: (...args: unknown[]) => createPostMock(...args),
+      reels: () => reelsMock(),
+      stories: () => storiesMock(),
+      createReel: (...args: unknown[]) => createReelMock(...args),
+      createStory: (...args: unknown[]) => createStoryMock(...args),
       create: () => Promise.resolve({}),
     },
-    content: { comments: () => Promise.resolve({ items: [], next_cursor: null }) },
+    content: {
+      comments: () => Promise.resolve({ items: [], next_cursor: null }),
+      uploadAttachment: (...args: unknown[]) => uploadMock(...args),
+    },
     savePost: () => Promise.resolve({ saved: true }),
   },
 }));
@@ -92,6 +105,19 @@ describe('pages', () => {
     });
     teamMock.mockReset().mockResolvedValue({ items: [], total: 0 });
     createPostMock.mockReset().mockResolvedValue({ items: [], next_cursor: null });
+    reelsMock.mockReset().mockResolvedValue({ items: [], total: 0 });
+    storiesMock.mockReset().mockResolvedValue({ items: [], total: 0 });
+    createReelMock.mockReset().mockResolvedValue({ id: 'rl1' });
+    createStoryMock.mockReset().mockResolvedValue({ id: 'st1' });
+    uploadMock.mockReset().mockResolvedValue({
+      id: 'm1',
+      kind: 'attachment',
+      mime_type: 'video/mp4',
+      width: null,
+      height: null,
+      url: '/api/v1/media/m1',
+      thumbnail_url: null,
+    });
   });
 
   it('lists pages with their category and follower count', async () => {
@@ -116,5 +142,89 @@ describe('pages', () => {
     expect(screen.getByText(/page team/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/write something as the page/i)).toBeInTheDocument();
     expect(await screen.findByText('New this week')).toBeInTheDocument();
+  });
+
+  it('offers the page the same three kinds, and publishes each as the page', async () => {
+    bySlugMock.mockResolvedValue({ ...basePage, my_role: 'owner', can_manage: true, can_post: true });
+    const user = userEvent.setup();
+    wrap();
+
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Post', 'Story', 'Reel']);
+
+    // A post goes to the page's own endpoint, with the page's audience.
+    await user.type(screen.getByPlaceholderText(/write something as the page/i), 'Fresh beans');
+    await user.click(screen.getByRole('button', { name: /^post$/i }));
+    await waitFor(() =>
+      expect(createPostMock).toHaveBeenCalledWith('pg1', {
+        body: 'Fresh beans',
+        media_ids: [],
+        sticker_id: null,
+      }),
+    );
+
+    // A story goes to the page too.
+    await user.click(screen.getByRole('tab', { name: 'Story' }));
+    await user.type(screen.getByPlaceholderText(/say something/i), 'We open at seven');
+    await user.click(screen.getByRole('button', { name: /share story/i }));
+    await waitFor(() =>
+      expect(createStoryMock).toHaveBeenCalledWith('pg1', { body: 'We open at seven', media_id: null }),
+    );
+
+    // And a reel, once a video is chosen.
+    await user.click(screen.getByRole('tab', { name: 'Reel' }));
+    const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
+    fireEvent.change(screen.getByLabelText(/video/i), { target: { files: [file] } });
+    await user.click(screen.getByRole('button', { name: /publish reel/i }));
+    await waitFor(() => expect(createReelMock).toHaveBeenCalledWith('pg1', { media_id: 'm1', caption: null }));
+  });
+
+  it('shows the page team its own stories and reels', async () => {
+    bySlugMock.mockResolvedValue({ ...basePage, my_role: 'owner', can_manage: true, can_post: true });
+    storiesMock.mockResolvedValue({
+      items: [
+        {
+          id: 's1',
+          body: 'We open at seven',
+          background: null,
+          media: null,
+          created_at: new Date().toISOString(),
+          expires_at: new Date().toISOString(),
+          seen: false,
+          view_count: 2,
+          is_mine: true,
+          source: { kind: 'page', name: 'Nile Coffee Roasters', slug: 'nile-roast' },
+        },
+      ],
+      total: 1,
+    });
+    reelsMock.mockResolvedValue({
+      items: [
+        {
+          id: 'r1',
+          content_id: 'c1',
+          caption: 'Beans at dawn',
+          hashtags: [],
+          media: null,
+          visibility: 'public',
+          created_at: new Date().toISOString(),
+          source: { kind: 'page', name: 'Nile Coffee Roasters', slug: 'nile-roast' },
+          author: { id: 'me', username: 'me', display_name: 'Me', avatar_url: null, is_following: false, follows_you: false, is_private: false },
+          reaction_count: 3,
+          comment_count: 1,
+          share_count: 0,
+          my_reaction: null,
+          is_mine: true,
+          can_edit: true,
+          can_delete: true,
+        },
+      ],
+      total: 1,
+    });
+    wrap();
+
+    expect(await screen.findByText('Stories')).toBeInTheDocument();
+    expect(await screen.findByText('Reels')).toBeInTheDocument();
+    expect(screen.getByText('Beans at dawn')).toBeInTheDocument();
   });
 });

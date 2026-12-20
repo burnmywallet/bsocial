@@ -21,10 +21,19 @@ export function Composer({
   avatarUrl,
   displayName,
   onCreated,
+  pageId,
+  variant = 'card',
+  placeholder,
 }: {
   avatarUrl: string | null;
   displayName: string;
-  onCreated: (post: Post) => void;
+  onCreated: (post: Post | null) => void;
+  /** Publish as this page instead of as the signed-in person. */
+  pageId?: string;
+  /** `plain` drops the card wrapper so a page can own the surface around it. */
+  variant?: 'card' | 'plain';
+  /** Overrides the writing prompt, so a page asks in its own words. */
+  placeholder?: string;
 }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -92,12 +101,23 @@ export function Composer({
     setBusy(true);
     setError(null);
     try {
-      const post = await api.content.create({
-        body: trimmed,
-        visibility,
-        media_ids: sticker ? [] : media.map((item) => item.id),
-        sticker_id: sticker?.id ?? null,
-      });
+      const mediaIds = sticker ? [] : media.map((item) => item.id);
+      // A page is public, so a page post carries no audience choice of its own: the
+      // server sets the page's audience and this composer does not offer one.
+      const post = pageId
+        ? ((
+            await api.pages.createPost(pageId, {
+              body: trimmed,
+              media_ids: mediaIds,
+              sticker_id: sticker?.id ?? null,
+            })
+          ).items[0] ?? null)
+        : await api.content.create({
+            body: trimmed,
+            visibility,
+            media_ids: mediaIds,
+            sticker_id: sticker?.id ?? null,
+          });
       setBody('');
       setMedia([]);
       setSticker(null);
@@ -112,7 +132,7 @@ export function Composer({
 
   return (
     <form
-      className="card p-4"
+      className={variant === 'card' ? 'card p-4' : ''}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -127,7 +147,7 @@ export function Composer({
           <textarea
             id="composer-body"
             className="composer-input min-h-[84px] w-full"
-            placeholder={t('feed.composerPlaceholder')}
+            placeholder={placeholder ?? t('feed.composerPlaceholder')}
             maxLength={MAX_LENGTH}
             value={body}
             onChange={(event) => setBody(event.target.value)}
@@ -216,21 +236,30 @@ export function Composer({
               />
             ) : null}
           </div>
-          <label className="sr-only" htmlFor="composer-visibility">
-            {t('feed.visibility')}
-          </label>
-          <select
-            id="composer-visibility"
-            className="composer-chip min-w-0 max-w-[8.5rem] shrink"
-            value={visibility}
-            onChange={(event) => setVisibility(event.target.value as Visibility)}
-          >
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.labelKey)}
-              </option>
-            ))}
-          </select>
+          {pageId ? (
+            <span className="composer-chip gap-1 whitespace-nowrap" title={t('pages.publicNote')}>
+              <Globe2 className="h-3.5 w-3.5 shrink-0" />
+              {t('feed.public')}
+            </span>
+          ) : (
+            <>
+              <label className="sr-only" htmlFor="composer-visibility">
+                {t('feed.visibility')}
+              </label>
+              <select
+                id="composer-visibility"
+                className="composer-chip min-w-0 max-w-[8.5rem] shrink"
+                value={visibility}
+                onChange={(event) => setVisibility(event.target.value as Visibility)}
+              >
+                {options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {t(option.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           {/* Quiet by default: the count only appears when it is nearly a problem. */}
           {remaining < 200 ? (
             <span className="hidden whitespace-nowrap text-caption text-[color:var(--danger)] sm:inline">

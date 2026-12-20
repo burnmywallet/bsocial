@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Heart,
   MessageCircle,
+  Flag,
   Pause,
   Play,
   Share2,
@@ -14,19 +15,29 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
-import type { Comment, ReactionKind, Reel, Visibility } from '@/lib/types';
+import { api } from '@/lib/api';
+import type { Comment, ReactionKind, Reel } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { ReelComposer } from './ReelComposer';
 
 type Scope = 'discover' | 'following';
+
+/** A page's mark on a reel: its initials, since the reel payload carries no page picture. */
+function pageInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');
+}
 
 export function ReelsPage() {
   const { t } = useI18n();
@@ -348,11 +359,31 @@ function ReelCard({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-4 pb-5">
         <div className="pointer-events-auto flex items-end justify-between gap-3">
           <div className="min-w-0 space-y-1.5 text-white">
-            <Link to={`/u/${reel.author.username}`} className="flex items-center gap-2 text-sm font-semibold">
-              <Avatar src={reel.author.avatar_url} name={reel.author.display_name} size="sm" />
-              <span className="truncate">{reel.author.display_name}</span>
-              <span className="text-xs font-normal text-white/60"><bdi className="handle">@{reel.author.username}</bdi></span>
-            </Link>
+            {reel.source?.kind === 'page' ? (
+              // The page is the publisher, so the page leads and the person who pressed
+              // publish is the smaller line: the same order a post's source implies.
+              <>
+                <Link
+                  to={`/pages/${reel.source.slug}`}
+                  className="flex items-center gap-2 text-sm font-semibold"
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/20 text-[11px] font-bold">
+                    {pageInitials(reel.source.name)}
+                  </span>
+                  <span className="truncate">{reel.source.name}</span>
+                  <Flag className="h-3 w-3 shrink-0 opacity-70" />
+                </Link>
+                <Link to={`/u/${reel.author.username}`} className="text-[11px] text-white/60">
+                  {t('reels.postedBy', { handle: `@${reel.author.username}` })}
+                </Link>
+              </>
+            ) : (
+              <Link to={`/u/${reel.author.username}`} className="flex items-center gap-2 text-sm font-semibold">
+                <Avatar src={reel.author.avatar_url} name={reel.author.display_name} size="sm" />
+                <span className="truncate">{reel.author.display_name}</span>
+                <span className="text-xs font-normal text-white/60"><bdi className="handle">@{reel.author.username}</bdi></span>
+              </Link>
+            )}
             {reel.caption ? (
               <p className="line-clamp-3 text-sm text-white/90" dir="auto">
                 {reel.caption}
@@ -470,87 +501,5 @@ function ReelCard({
         </div>
       ) : null}
     </article>
-  );
-}
-
-function ReelComposer({
-  open,
-  onClose,
-  onCreated,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onCreated: () => void;
-}) {
-  const { t } = useI18n();
-  const toast = useToast();
-  const [file, setFile] = useState<File | null>(null);
-  const [caption, setCaption] = useState('');
-  const [visibility, setVisibility] = useState<Visibility>('public');
-
-  const publish = useMutation({
-    mutationFn: async () => {
-      if (!file) throw new ApiError(0, 'no_file', t('reels.pickVideo'));
-      const media = await api.content.uploadAttachment(file);
-      return api.reels.create({ media_id: media.id, caption: caption.trim() || null, visibility });
-    },
-    onSuccess: () => {
-      setFile(null);
-      setCaption('');
-      toast.push(t('reels.published'), 'success');
-      onCreated();
-    },
-    onError: (error) => {
-      toast.push(error instanceof ApiError ? error.message : t('reels.genericError'), 'error');
-    },
-  });
-
-  return (
-    <Modal open={open} onClose={onClose} title={t('reels.newReel')}>
-      <div className="space-y-4">
-        <label className="block">
-          <span className="label">{t('reels.videoFile')}</span>
-          <input
-            type="file"
-            aria-hidden="true"
-            accept="video/mp4,video/webm"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            className="block w-full text-sm"
-          />
-          <span className="mt-1 block text-xs text-muted">{t('reels.videoHint')}</span>
-        </label>
-        <label className="block">
-          <span className="label">{t('reels.caption')}</span>
-          <textarea
-            value={caption}
-            onChange={(event) => setCaption(event.target.value)}
-            className="input min-h-24"
-            maxLength={2200}
-            placeholder={t('reels.captionPlaceholder')}
-            dir="auto"
-          />
-        </label>
-        <label className="block">
-          <span className="label">{t('reels.visibility')}</span>
-          <select
-            value={visibility}
-            onChange={(event) => setVisibility(event.target.value as Visibility)}
-            className="input"
-          >
-            <option value="public">{t('visibility.public')}</option>
-            <option value="followers">{t('visibility.followers')}</option>
-            <option value="private">{t('visibility.private')}</option>
-          </select>
-        </label>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose} type="button">
-            {t('common.cancel')}
-          </Button>
-          <Button onClick={() => publish.mutate()} disabled={!file} loading={publish.isPending} type="button">
-            {t('reels.publish')}
-          </Button>
-        </div>
-      </div>
-    </Modal>
   );
 }
