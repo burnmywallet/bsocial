@@ -5,6 +5,10 @@
 /* ---------------------------------------------------------------------------
    Design tokens. Four themes, all meeting WCAG AA contrast for body text.
    Bsocial Dark is the default and mirrors the brand artwork.
+
+   The palette is unchanged from the web build. What changed on this branch is
+   how it is used: filled surfaces instead of hairline boxes, a solid brand fill
+   for primary actions, and one motion language for the whole app.
 --------------------------------------------------------------------------- */
 :root,
 [data-theme='bsocial-dark'] {
@@ -26,6 +30,13 @@
   /* A primary that is safe as text on a surface, and a fill that carries white. */
   --primary-text: #bda6ff;
   --badge: #5b21b6;
+  /* App chrome: the bars are their own surface so content scrolls under them. */
+  --chrome: rgba(9, 8, 16, 0.82);
+  --chrome-border: rgba(255, 255, 255, 0.07);
+  --fill: #7c3aed;
+  --fill-text: #ffffff;
+  --sheet: #17141f;
+  --scrim: rgba(4, 3, 9, 0.62);
   color-scheme: dark;
 }
 
@@ -39,7 +50,7 @@
   --muted: #585070;
   --primary: #6d3bf5;
   --primary-strong: #5a25e0;
-  --accent: #d9480f;
+  --accent: #b93c0a;
   --danger: #c92a3f;
   --success: #0a6b46;
   --ring: rgba(109, 59, 245, 0.35);
@@ -47,6 +58,12 @@
   --gradient: linear-gradient(120deg, #c2410c 0%, #7c3aed 55%, #5a25e0 100%);
   --primary-text: #5a25e0;
   --badge: #5a25e0;
+  --chrome: rgba(255, 255, 255, 0.88);
+  --chrome-border: rgba(20, 16, 31, 0.1);
+  --fill: #5a25e0;
+  --fill-text: #ffffff;
+  --sheet: #ffffff;
+  --scrim: rgba(20, 16, 31, 0.4);
   color-scheme: light;
 }
 
@@ -68,6 +85,12 @@
   --gradient: linear-gradient(120deg, #0e7490 0%, #1d4ed8 55%, #2f5fe0 100%);
   --primary-text: #9dc0ff;
   --badge: #1d4ed8;
+  --chrome: rgba(5, 9, 18, 0.85);
+  --chrome-border: rgba(148, 180, 255, 0.1);
+  --fill: #2f5fe0;
+  --fill-text: #ffffff;
+  --sheet: #0d1728;
+  --scrim: rgba(2, 4, 9, 0.66);
   color-scheme: dark;
 }
 
@@ -89,6 +112,12 @@
   --gradient: linear-gradient(120deg, #b8431a 0%, #d1471f 55%, #a83c14 100%);
   --primary-text: #ffb98f;
   --badge: #9a3412;
+  --chrome: rgba(16, 8, 6, 0.85);
+  --chrome-border: rgba(255, 175, 130, 0.12);
+  --fill: #c9451a;
+  --fill-text: #ffffff;
+  --sheet: #1f110c;
+  --scrim: rgba(8, 4, 3, 0.66);
   color-scheme: dark;
 }
 
@@ -100,15 +129,18 @@
    product.
 --------------------------------------------------------------------------- */
 :root {
+  /* Type is set at app sizes, not web sizes: 17 for a screen title, 15 for a
+     body line, 13 for metadata. A 14px body in a 390px column reads like a
+     web page zoomed in. */
   --text-caption: 11px;
-  --text-meta: 12px;
-  --text-body: 14px;
-  --text-body-lg: 15px;
+  --text-meta: 13px;
+  --text-body: 15px;
+  --text-body-lg: 16px;
   --text-title-sm: 17px;
-  --text-title: 20px;
-  --text-display: 24px;
-  --leading-tight: 1.25;
-  --leading-body: 1.55;
+  --text-title: 22px;
+  --text-display: 28px;
+  --leading-tight: 1.28;
+  --leading-body: 1.5;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -118,19 +150,30 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
 
   --elev-1: 0 1px 2px rgba(0, 0, 0, 0.24);
   --elev-2: 0 12px 32px -20px rgba(0, 0, 0, 0.7);
+  --elev-sheet: 0 -12px 40px -12px rgba(0, 0, 0, 0.55);
 
   --dur-fast: 120ms;
-  --dur-base: 180ms;
-  --dur-slow: 260ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The curve platform sheets use: fast off the bottom, settled at the top. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* App chrome */
+  --app-bar-h: 56px;
+  --tab-bar-h: 58px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: 16px;
+  --tap: 44px;
 }
 
 @layer base {
@@ -139,20 +182,34 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    /* Native apps do not animate the whole document; only the content moves. */
+    scroll-behavior: auto;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply bg-bg text-text antialiased;
-    font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+      'Noto Sans', 'Noto Sans Arabic', 'SF Arabic', 'Segoe UI Arabic', Tahoma, Arial, sans-serif;
     min-height: 100vh;
-    background-image: radial-gradient(circle at 12% -10%, var(--glow), transparent 45%),
-      radial-gradient(circle at 88% 0%, rgba(255, 122, 47, 0.14), transparent 40%);
-    background-attachment: fixed;
+    /* Momentum scrolling and no rubber-band on the page itself, the way a
+       native list behaves. Inner scrollers opt in again below. */
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A page never scrolls sideways. Anything wider than the column scrolls in
+     its own container (the stories tray, the media strip). */
+  #root {
+    overflow-x: clip;
   }
 
   [dir='rtl'] body {
-    font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+    font-family: 'SF Arabic', 'Segoe UI', 'Noto Sans Arabic', Tahoma, -apple-system,
+      BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    /* Arabic glyphs need more vertical room than Latin ones at the same size. */
+    line-height: 1.7;
   }
 
   /* A timestamp is a run of Latin digits and separators. Isolating it keeps it whole
@@ -167,6 +224,14 @@
     @apply font-semibold tracking-tight;
   }
 
+  [dir='rtl'] h1,
+  [dir='rtl'] h2,
+  [dir='rtl'] h3,
+  [dir='rtl'] h4 {
+    /* Arabic script has no tracking to tighten. */
+    letter-spacing: 0;
+  }
+
   ::selection {
     background: var(--primary);
     color: #fff;
@@ -175,6 +240,22 @@
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+  }
+
+  /* Scrollbars belong to the desktop browser, not to the app. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .momentum {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -193,35 +274,231 @@
 }
 
 @layer components {
-  /* Content first: a hairline edge and one soft step of elevation, so a column of
-     posts reads as separate pieces without every card casting a shadow. */
+  /* ---------------------------------------------------------------- shell */
+
+  /* The bar at the top of the screen. It is the app's, not the page's: a title,
+     a back affordance when there is somewhere to go back to, and one or two
+     actions. Content scrolls underneath it, so it carries its own fill. */
+  .app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: calc(var(--app-bar-h) + var(--safe-top));
+    padding: var(--safe-top) var(--space-2) 0;
+    background: var(--chrome);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid var(--chrome-border);
+  }
+
+  .app-bar-title {
+    @apply truncate text-title-sm font-semibold;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  /* A square that is exactly a touch target, with the icon centred in it. */
+  .app-bar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap);
+    height: var(--tap);
+    border-radius: 999px;
+    color: var(--text);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-fast) var(--ease-standard);
+  }
+
+  .app-bar-btn:hover {
+    background: var(--surface-2);
+  }
+
+  .app-bar-btn:active {
+    background: var(--surface-2);
+    transform: scale(0.94);
+  }
+
+  /* The bottom tab bar. Five destinations, an active state you can read at a
+     glance, and room for the home indicator. */
+  .tab-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+    min-height: calc(var(--tab-bar-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--chrome);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-top: 1px solid var(--chrome-border);
+  }
+
+  .tab-item {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--tab-bar-h);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    transition: color var(--dur-fast) var(--ease-standard);
+  }
+
+  .tab-item:active {
+    transform: scale(0.96);
+  }
+
+  .tab-item[aria-current='page'],
+  .tab-item[data-active='true'] {
+    color: var(--text);
+  }
+
+  /* The active tab carries a pill behind its icon, the way a Material bar does,
+     instead of only a colour change. */
+  .tab-item .tab-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 30px;
+    border-radius: 999px;
+    transition: background-color var(--dur-base) var(--ease-standard);
+  }
+
+  .tab-item[aria-current='page'] .tab-icon,
+  .tab-item[data-active='true'] .tab-icon {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+
+  /* The scrolling part of a screen. It owns the gutter and the space the bars
+     need, so a screen never has to know the bar heights. */
+  .screen {
+    padding: var(--space-4) var(--gutter) calc(var(--tab-bar-h) + var(--safe-bottom) + var(--space-6));
+    animation: screen-in var(--dur-slow) var(--ease-out) both;
+  }
+
+  @media (min-width: 1024px) {
+    .screen {
+      padding: var(--space-6) var(--space-8) var(--space-8);
+      animation: none;
+    }
+  }
+
+  /* A pushed screen enters from the trailing edge, the way a platform pushes a
+     view, rather than fading up from nowhere. */
+  @keyframes screen-in {
+    from {
+      opacity: 0.4;
+      transform: translate3d(16px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  [dir='rtl'] .screen {
+    animation-name: screen-in-rtl;
+  }
+
+  @keyframes screen-in-rtl {
+    from {
+      opacity: 0.4;
+      transform: translate3d(-16px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /* ------------------------------------------------------------ surfaces */
+
+  /* A card is a filled surface with a soft edge, not a box drawn with a border
+     and a drop shadow. Two of those stacked read as a web page. */
   .card {
-    @apply border bg-surface;
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--border), transparent 35%);
     border-radius: var(--radius-lg);
-    box-shadow: var(--elev-1);
-    transition: box-shadow var(--dur-base) var(--ease-standard),
+    box-shadow: none;
+    transition: background-color var(--dur-base) var(--ease-standard),
       border-color var(--dur-base) var(--ease-standard);
   }
 
-  .card-interactive:hover {
-    border-color: color-mix(in oklab, var(--border), var(--primary) 35%);
-    box-shadow: var(--elev-2);
+  .card-interactive:active {
+    background: var(--surface-2);
   }
+
+  @media (hover: hover) {
+    .card-interactive:hover {
+      border-color: color-mix(in oklab, var(--border), var(--primary) 35%);
+    }
+  }
+
+  /* A row in a list: full-bleed inside its card, one line of leading content and
+     a chevron that says there is more behind it. */
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 56px;
+    padding: var(--space-3) var(--space-4);
+    text-align: start;
+    transition: background-color var(--dur-fast) var(--ease-standard);
+  }
+
+  .list-row:active {
+    background: var(--surface-2);
+  }
+
+  .list-row + .list-row {
+    border-top: 1px solid color-mix(in oklab, var(--border), transparent 45%);
+  }
+
+  .chevron {
+    margin-inline-start: auto;
+    color: var(--muted);
+    opacity: 0.7;
+    flex: none;
+  }
+
+  [dir='rtl'] .chevron {
+    transform: scaleX(-1);
+  }
+
+  .divider {
+    @apply h-px w-full bg-border;
+  }
+
+  /* ------------------------------------------------------------- controls */
 
   .btn {
     @apply inline-flex select-none items-center justify-center gap-2 font-semibold;
     border-radius: var(--radius-md);
-    padding: var(--space-2) var(--space-4);
+    padding: 0 var(--space-4);
     font-size: var(--text-body);
     line-height: var(--leading-tight);
-    min-height: 38px;
+    /* A finger is not a mouse pointer. */
+    min-height: var(--tap);
     transition: background-color var(--dur-fast) var(--ease-standard),
       border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard),
       transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
   }
 
   .btn:active:not(:disabled) {
-    transform: translateY(1px) scale(0.995);
+    transform: scale(0.97);
   }
 
   .btn:disabled {
@@ -229,7 +506,7 @@
     opacity: 0.55;
   }
 
-  /* A disabled gradient button reads as a broken gradient; flatten it. */
+  /* A disabled fill reads as a broken button; flatten it to a surface. */
   .btn-primary:disabled {
     background: var(--surface-2);
     color: var(--muted);
@@ -237,47 +514,67 @@
     box-shadow: none;
   }
 
+  /* One solid brand fill. The three-stop gradient stays for covers and avatars,
+     where it is artwork, not for every button on the screen. */
   .btn-primary {
-    background: var(--gradient);
-    @apply text-white;
-    box-shadow: 0 10px 30px -14px var(--glow);
+    background: var(--fill);
+    color: var(--fill-text);
+    box-shadow: 0 6px 18px -10px var(--glow);
   }
 
   .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.07);
-    transform: translateY(-1px);
+    background: color-mix(in oklab, var(--fill), #ffffff 8%);
   }
 
   .btn-secondary {
-    @apply border bg-surface-2 text-text hover:bg-surface;
+    @apply text-text;
+    background: var(--surface-2);
+    border: 1px solid color-mix(in oklab, var(--border), transparent 30%);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--surface-2), var(--text) 6%);
   }
 
   .btn-ghost {
-    @apply text-muted hover:bg-surface-2 hover:text-text;
+    @apply text-muted;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--text);
   }
 
   .btn-danger {
-    @apply border text-white;
+    @apply text-white;
     background: var(--danger);
     border-color: transparent;
   }
 
+  /* Compact, but still a finger target: 36px of fill inside 44px of padding. */
   .btn-sm {
-    padding: var(--space-1) var(--space-3);
+    padding: 0 var(--space-3);
     font-size: var(--text-meta);
-    min-height: 30px;
+    min-height: 36px;
     border-radius: var(--radius-sm);
   }
 
+  /* Filled field, no box: the frame appears as a ring on focus, which is what a
+     native form does. */
   .input {
-    @apply w-full border bg-bg-soft text-text placeholder:text-muted focus:border-transparent focus:outline-none;
+    @apply w-full text-text placeholder:text-muted focus:outline-none;
+    background: var(--surface-2);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--text-body);
-    transition: box-shadow var(--dur-fast) var(--ease-standard);
+    padding: var(--space-3) var(--space-3);
+    min-height: 48px;
+    font-size: var(--text-body-lg);
+    transition: box-shadow var(--dur-fast) var(--ease-standard),
+      background-color var(--dur-fast) var(--ease-standard);
   }
 
   .input:focus {
+    background: var(--surface);
     box-shadow: 0 0 0 2px var(--ring);
   }
 
@@ -286,11 +583,45 @@
   }
 
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted;
+    @apply mb-1.5 block text-meta font-medium text-muted;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium text-muted;
+    @apply inline-flex items-center gap-1.5 rounded-full text-meta font-medium text-muted;
+    border: 1px solid var(--border);
+    padding: 0 var(--space-3);
+    min-height: 32px;
+  }
+
+  .chip:active {
+    transform: scale(0.97);
+  }
+
+  /* A segmented control: one track, one raised segment. */
+  .segmented {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .segmented > button {
+    flex: 1 1 0;
+    min-height: 36px;
+    border-radius: 999px;
+    font-size: var(--text-meta);
+    font-weight: 600;
+    color: var(--muted);
+    transition: background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
+  }
+
+  .segmented > button[aria-selected='true'],
+  .segmented > button[data-active='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--elev-1);
   }
 
   .link {
@@ -305,10 +636,13 @@
     @apply animate-shimmer;
   }
 
+  /* ------------------------------------------------------------- navigation */
+
   .nav-item {
     @apply flex items-center gap-3 font-medium text-muted;
-    border-radius: var(--radius-md);
+    border-radius: 999px;
     padding: var(--space-2) var(--space-3);
+    min-height: 44px;
     font-size: var(--text-body);
     transition: background-color var(--dur-fast) var(--ease-standard),
       color var(--dur-fast) var(--ease-standard);
@@ -319,9 +653,110 @@
   }
 
   .nav-item-active {
-    @apply bg-surface-2 text-text;
-    box-shadow: inset 0 0 0 1px var(--border);
+    background: color-mix(in oklab, var(--primary) 16%, transparent);
+    color: var(--text);
+    box-shadow: none;
   }
+
+  .nav-item-active svg {
+    color: var(--primary-text);
+  }
+
+  /* ---------------------------------------------------------------- sheets */
+
+  /* A dialog on a phone comes from the bottom of the screen, not from the middle
+     of it. The sheet is its own surface, so it reads as a layer above the app. */
+  .sheet {
+    background: var(--sheet);
+    border-top-left-radius: var(--radius-xl);
+    border-top-right-radius: var(--radius-xl);
+    box-shadow: var(--elev-sheet);
+    animation: sheet-in var(--dur-slow) var(--ease-sheet) both;
+  }
+
+  @keyframes sheet-in {
+    from {
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .sheet-scrim {
+    background: var(--scrim);
+    animation: scrim-in var(--dur-base) var(--ease-standard) both;
+  }
+
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .sheet-grabber {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--muted), transparent 55%);
+    margin: var(--space-2) auto var(--space-1);
+  }
+
+  @media (min-width: 640px) {
+    .sheet {
+      border-radius: var(--radius-xl);
+      animation: sheet-in-desktop var(--dur-base) var(--ease-out) both;
+    }
+
+    @keyframes sheet-in-desktop {
+      from {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .sheet-grabber {
+      display: none;
+    }
+  }
+
+  /* --------------------------------------------------------------- feedback */
+
+  /* Snackbar: one line, above the tab bar, on its own surface. */
+  .snackbar {
+    display: flex;
+    width: 100%;
+    max-width: 26rem;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border-radius: var(--radius-md);
+    background: color-mix(in oklab, var(--surface), var(--text) 6%);
+    border: 1px solid var(--border);
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-meta);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+    animation: snackbar-in var(--dur-base) var(--ease-out) both;
+  }
+
+  @keyframes snackbar-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  /* ------------------------------------------------------------- text runs */
 
   /* A handle is Latin text with an @ in front. Inside an Arabic paragraph the browser
      reorders it and the @ jumps to the far end, so it is isolated and pinned LTR. */
@@ -332,14 +767,6 @@
 
   /* User-written text carries its own direction: an English post inside an Arabic feed
      must not inherit RTL punctuation. */
-  .user-text {
-    unicode-bidi: plaintext;
-  }
-
-  /* The composer reads as writing space, not as a form: the frame only appears on focus. */
-  /* User-written text: let the browser order each paragraph by its own first
-     strong character, but keep the block aligned with the page instead of
-     flipping to the right in an English page. */
   .user-text {
     unicode-bidi: plaintext;
   }
@@ -368,11 +795,13 @@
   }
 
   .composer-chip {
-    @apply inline-flex items-center gap-1.5 border bg-surface-2 text-muted;
+    @apply inline-flex items-center gap-1.5 text-muted;
+    background: var(--surface-2);
+    border: 1px solid transparent;
     border-radius: 999px;
-    padding: var(--space-1) var(--space-3);
+    padding: 0 var(--space-3);
     font-size: var(--text-meta);
-    min-height: 30px;
+    min-height: 34px;
     transition: color var(--dur-fast) var(--ease-standard),
       border-color var(--dur-fast) var(--ease-standard);
   }
@@ -382,7 +811,7 @@
     border-color: color-mix(in oklab, var(--border), var(--primary) 35%);
   }
 
-  .divider {
-    @apply h-px w-full bg-border;
+  .composer-chip:active {
+    transform: scale(0.97);
   }
 }

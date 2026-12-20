@@ -38,16 +38,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
+      {/* A snackbar sits above the tab bar on a phone, so it never covers the
+          navigation a person may be reaching for. */}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+12px)] z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
         role="status"
         aria-live="polite"
       >
         {items.map((item) => (
-          <div
-            key={item.id}
-            className="animate-fade-up pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-xl border bg-surface px-4 py-3 text-sm shadow-card"
-          >
+          <div key={item.id} className="snackbar pointer-events-auto">
             {item.tone === 'success' ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 text-[color:var(--success)]" aria-hidden />
             ) : item.tone === 'error' ? (

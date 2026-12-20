@@ -41,52 +41,50 @@ export function MobileNav({ items }: { items: NavItem[] }) {
   return (
     <>
       {open && rest.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-[57px] z-20 border-t bg-surface px-3 py-3 lg:hidden">
-          <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            {t('nav.more')}
-          </p>
-          <ul className="grid grid-cols-3 gap-1">
-            {rest.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  aria-label={item.label}
-                  onClick={() => setOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium text-muted',
-                      isActive && 'bg-surface-2 text-text',
-                    )
-                  }
-                >
-                  {item.icon}
-                  <span className="max-w-full truncate">{item.label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <>
+          <button
+            type="button"
+            aria-label={t('common.close')}
+            tabIndex={-1}
+            onClick={() => setOpen(false)}
+            className="sheet-scrim fixed inset-0 z-40 lg:hidden"
+          />
+          {/* The sheet rises from behind the tab bar rather than pushing the page up:
+              it is a layer above the app, so the tab bar stays where it is. */}
+          <div className="sheet fixed inset-x-0 bottom-0 z-50 pb-[calc(var(--tab-bar-h)+var(--safe-bottom)+12px)] lg:hidden">
+            <div className="sheet-grabber" />
+            <p className="px-5 pb-2 pt-1 text-meta font-semibold uppercase tracking-wide text-muted">
+              {t('nav.more')}
+            </p>
+            <ul className="grid grid-cols-3 gap-1 px-3 pb-3">
+              {rest.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    aria-label={item.label}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-2xl px-1 py-3 text-[11px] font-medium text-muted transition active:scale-95',
+                        isActive && 'bg-surface-2 text-text',
+                      )
+                    }
+                  >
+                    <span className="text-[color:var(--text)]">{item.icon}</span>
+                    <span className="max-w-full truncate">{item.label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       ) : null}
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-20 flex items-stretch justify-between gap-0.5 border-t bg-bg/95 px-1 py-1.5 backdrop-blur lg:hidden"
-        aria-label={t('nav.primary')}
-      >
+      <nav className="tab-bar lg:hidden" aria-label={t('nav.primary')}>
         {primary.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            aria-label={item.label}
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              cn(
-                'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1 text-[10px] font-medium leading-none text-muted',
-                isActive && 'text-text',
-              )
-            }
-          >
-            {item.icon}
-            <span className="w-full truncate text-center">{item.short ?? item.label}</span>
+          <NavLink key={item.to} to={item.to} aria-label={item.label} onClick={() => setOpen(false)} className="tab-item">
+            <span className="tab-icon">{item.icon}</span>
+            <span className="w-full truncate px-0.5 text-center">{item.short ?? item.label}</span>
           </NavLink>
         ))}
         {rest.length > 0 ? (
@@ -95,13 +93,11 @@ export function MobileNav({ items }: { items: NavItem[] }) {
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
             aria-label={open ? t('nav.closeMenu') : t('nav.more')}
-            className={cn(
-              'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1 text-[10px] font-medium leading-none',
-              open ? 'text-text' : 'text-muted',
-            )}
+            data-active={open ? 'true' : undefined}
+            className="tab-item"
           >
-            {open ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
-            <span className="w-full truncate text-center">{t('nav.more')}</span>
+            <span className="tab-icon">{open ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}</span>
+            <span className="w-full truncate px-0.5 text-center">{t('nav.more')}</span>
           </button>
         ) : null}
       </nav>

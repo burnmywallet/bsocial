@@ -88,7 +88,7 @@ export function ReelsPage() {
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t('reels.title')}</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
+        <div className="segmented max-w-[240px]" role="tablist">
           {(['discover', 'following'] as Scope[]).map((value) => (
             <button
               key={value}
@@ -96,10 +96,7 @@ export function ReelsPage() {
               role="tab"
               aria-selected={scope === value}
               onClick={() => setScope(value)}
-              className={cn(
-                'rounded-lg px-3 py-1.5 text-sm font-semibold transition',
-                scope === value ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text',
-              )}
+              data-active={scope === value ? 'true' : undefined}
             >
               {value === 'discover' ? t('reels.discover') : t('reels.following')}
             </button>

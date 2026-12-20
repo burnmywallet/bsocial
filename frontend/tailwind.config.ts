@@ -29,11 +29,28 @@ export default {
         display: ['var(--text-display)', { lineHeight: '1.15', letterSpacing: '-0.02em' }],
       },
       fontFamily: {
-        sans: ['Inter', 'IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
+        // The platform's own face: SF on iOS and macOS, Roboto on Android, Segoe on
+        // Windows. The Arabic faces come first in an RTL document (see globals.css),
+        // where they carry the script better than the Latin default does.
+        sans: [
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Segoe UI',
+          'Roboto',
+          'Helvetica Neue',
+          'Noto Sans',
+          'Noto Sans Arabic',
+          'SF Arabic',
+          'Segoe UI Arabic',
+          'Tahoma',
+          'Arial',
+          'sans-serif',
+        ],
       },
       borderRadius: {
-        xl: '14px',
-        '2xl': '20px',
+        xl: '16px',
+        '2xl': '22px',
+        '3xl': '28px',
       },
       boxShadow: {
         card: 'var(--elev-1)',
