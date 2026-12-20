@@ -1,0 +1,50 @@
+/* ---------------------------------------------------------------------------
+   Density.
+
+   Two settings, one set of tokens: comfortable is the default, compact tightens
+   the rhythm for people who would rather see more at once. Only sizes move; the
+   colours, the platform skin and the motion stay where they are.
+--------------------------------------------------------------------------- */
+
+@layer components {
+  [data-density='compact'] {
+    --space-3: 10px;
+    --space-4: 12px;
+    --space-5: 16px;
+    --space-6: 20px;
+    --space-8: 24px;
+    --text-body: 14px;
+    --text-body-lg: 15px;
+    --text-title: 20px;
+    --leading-body: 1.45;
+    --radius-lg: 14px;
+    --gutter: 12px;
+    --tab-bar-h: 54px;
+  }
+
+  /* Rows, cards and posts lose the extra air; the touch target stays 44px. */
+  [data-density='compact'] .list-row {
+    min-height: 48px;
+    padding-block: var(--space-2);
+  }
+
+  [data-density='compact'] .post-card {
+    padding: var(--space-3);
+  }
+
+  [data-density='compact'] .feed-stack {
+    gap: 8px;
+  }
+
+  [data-density='compact'] .card-clickable .list-row + .list-row {
+    margin-top: 0;
+  }
+
+  [data-density='compact'] .screen {
+    padding-top: var(--space-3);
+  }
+
+  [data-density='compact'] .app-bar {
+    min-height: calc(var(--app-bar-h) - 4px + var(--safe-top));
+  }
+}

@@ -3,7 +3,7 @@ import { Check, MonitorSmartphone, Smartphone, TabletSmartphone } from 'lucide-r
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n, type Language } from '@/i18n';
-import { PLATFORMS, THEMES, useTheme, type PlatformChoice, type ThemeName } from '@/theme/ThemeProvider';
+import { DENSITIES, PLATFORMS, THEMES, useTheme, type Density, type PlatformChoice, type ThemeName } from '@/theme/ThemeProvider';
 import type { Preferences } from '@/lib/types';
 import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
@@ -32,7 +32,7 @@ const platformIcons: Record<PlatformChoice, typeof Smartphone> = {
  */
 export function AppearanceSettingsPage() {
   const { t, lang, setLang } = useI18n();
-  const { theme, platform, resolvedPlatform, reducedMotion, setTheme, setPlatform, setReducedMotion } = useTheme();
+  const { theme, density, platform, resolvedPlatform, reducedMotion, setTheme, setDensity, setPlatform, setReducedMotion } = useTheme();
   const { user, setUser } = useAuth();
   const { push } = useToast();
   const [saving, setSaving] = useState(false);
@@ -95,6 +95,12 @@ export function AppearanceSettingsPage() {
     const before = platform;
     setPlatform(choice);
     void save({ platform_theme: choice }, () => setPlatform(before));
+  };
+
+  const chooseDensity = (next: Density) => {
+    const before = density;
+    setDensity(next);
+    void save({ density: next }, () => setDensity(before));
   };
 
   const chooseLanguage = (next: Language) => {
@@ -178,6 +184,25 @@ export function AppearanceSettingsPage() {
               aria-pressed={lang === code}
             >
               {code === 'en' ? 'English' : 'العربية'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="text-title-sm font-semibold">{t('settings.densityLabel')}</h2>
+        <p className="mt-1 text-meta text-muted">{t('settings.densityHint')}</p>
+        <div className="segmented mt-3 max-w-[320px]">
+          {DENSITIES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => chooseDensity(value)}
+              disabled={saving}
+              data-active={density === value ? 'true' : undefined}
+              aria-pressed={density === value}
+            >
+              {t(`settings.density.${value}`)}
             </button>
           ))}
         </div>

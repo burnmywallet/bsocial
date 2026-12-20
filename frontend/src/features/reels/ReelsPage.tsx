@@ -61,21 +61,6 @@ export function ReelsPage() {
     }
   });
 
-  // The space a reel may use is whatever is left under the header, the tabs and the
-  // bottom bar. Measured rather than assumed, and re-measured when the window changes.
-  useEffect(() => {
-    const measure = () => {
-      const element = areaRef.current;
-      if (!element) return;
-      const navBar = window.innerWidth < 640 ? 72 : 0;
-      const available = window.innerHeight - element.getBoundingClientRect().top - navBar - 16;
-      setAreaHeight(Math.max(240, Math.round(available)));
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-
   const query = useInfiniteQuery({
     queryKey: ['reels', scope, tag],
     queryFn: ({ pageParam }) =>
@@ -85,6 +70,35 @@ export function ReelsPage() {
   });
 
   const reels: Reel[] = query.data?.pages.flatMap((page) => page.items) ?? [];
+
+  // The space a reel may use is whatever is left under the header, the tabs and the
+  // bottom bar. Measured rather than assumed, and re-measured when the window changes.
+  // It re-runs when the list finishes loading: the element it measures only exists once
+  // there are reels, so a mount-only effect measured nothing and every clip collapsed to
+  // the height of its caption.
+  useEffect(() => {
+    const measure = () => {
+      const element = areaRef.current;
+      if (!element) return;
+      // The tab bar's own height, read from the token it is drawn with, plus the
+      // screen's bottom gutter. A magic offset was 60px short on a phone.
+      const styles = getComputedStyle(document.documentElement);
+      const tabBar = Number.parseFloat(styles.getPropertyValue('--tab-bar-h')) || 58;
+      const safe = Number.parseFloat(styles.getPropertyValue('--safe-bottom')) || 0;
+      const navBar = window.innerWidth < 1024 ? tabBar + safe : 0;
+      const available = window.innerHeight - element.getBoundingClientRect().top - navBar - 12;
+      setAreaHeight(Math.max(240, Math.round(available)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (areaRef.current) observer.observe(areaRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [query.isLoading, query.dataUpdatedAt]);
+
 
   return (
     <div className="space-y-3">

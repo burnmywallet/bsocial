@@ -24,6 +24,7 @@
 @import './screens/feed.css';
 @import './screens/reels.css';
 @import './core/platform.css';
+@import './core/density.css';
 
 @tailwind base;
 @tailwind components;
