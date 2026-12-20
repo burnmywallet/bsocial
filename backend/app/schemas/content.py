@@ -108,6 +108,9 @@ class PostOut(BaseModel):
     # and when, so the card can say so instead of pretending the post is theirs.
     reposted_by: UserCard | None = None
     reposted_at: datetime | None = None
+    # The original is gone. The entry stays in the timeline as a tombstone, with no content
+    # and nothing to react to.
+    deleted: bool = False
 
 
 class FeedPage(BaseModel):

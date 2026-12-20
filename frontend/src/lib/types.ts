@@ -502,6 +502,8 @@ export interface Post {
   /** Set when this entry is on a profile because that person carried it. */
   reposted_by?: UserCard | null;
   reposted_at?: string | null;
+  /** The original was deleted: the entry stays as a tombstone with no content. */
+  deleted: boolean;
 }
 
 export interface FeedPage {

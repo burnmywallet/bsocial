@@ -250,6 +250,7 @@ describe('pages', () => {
           can_delete: true,
           repost_count: 0,
           reposted: false,
+          deleted: false,
         },
       ],
       total: 1,
