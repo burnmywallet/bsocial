@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Bookmark, Globe2, Lock, MessageCircle, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { ClickableCard } from '@/components/ui/ClickableCard';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
@@ -127,6 +126,13 @@ export function PostCard({
     post.reaction_counts ?? {},
   );
   const [saved, setSaved] = useState(post.saved);
+  // Two comments are enough to preview; the thread fetches its own page when opened.
+  const preview = useQuery({
+    queryKey: ['comments', post.id, 'preview'],
+    queryFn: () => api.content.comments(post.id, { limit: 2 }),
+    enabled: post.comment_count > 0,
+    staleTime: 60_000,
+  });
   const reactionCount = reactionTotal(reactionCounts);
 
   const react = useMutation({
@@ -220,27 +226,28 @@ export function PostCard({
         </div>
       ) : null}
 
+      {/* The summary line a post carries: what people picked on one side, how much
+          was said on the other. It reads as a number line, not as buttons. */}
       {reactionCount > 0 || post.comment_count > 0 ? (
-        <div className="mt-3 flex items-center gap-2 text-meta text-muted">
-          {reactionCount > 0 ? (
-            <span className="inline-flex items-center gap-1">
-              <ReactionGlyphs counts={reactionCounts} labelled />
-              {reactionCount}
-              <span className="sr-only">{t('feed.reactionsLabel')}</span>
-            </span>
-          ) : null}
-          {reactionCount > 0 && post.comment_count > 0 ? <span aria-hidden>·</span> : null}
-          {post.comment_count > 0 ? (
-            <button
-              type="button"
-              className="hover:underline"
-              onClick={() => setOpenComments(true)}
-            >
-              {post.comment_count === 1
-                ? t('feed.commentOne')
-                : t('feed.commentsCount', { count: post.comment_count })}
-            </button>
-          ) : null}
+        <div className="mt-2 flex items-center justify-between gap-2 text-meta text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            {reactionCount > 0 ? (
+              <>
+                <ReactionGlyphs counts={reactionCounts} labelled />
+                <span>{reactionCount}</span>
+                <span className="sr-only">{t('feed.reactionsLabel')}</span>
+              </>
+            ) : null}
+          </span>
+          <span className="inline-flex items-center gap-3">
+            {post.comment_count > 0 ? (
+              <button type="button" className="hover:underline" onClick={() => setOpenComments(true)}>
+                {post.comment_count === 1
+                  ? t('feed.commentOne')
+                  : t('feed.commentsCount', { count: post.comment_count })}
+              </button>
+            ) : null}
+          </span>
         </div>
       ) : null}
 
@@ -250,27 +257,51 @@ export function PostCard({
         </div>
       ) : null}
 
-      <footer className="relative z-20 mt-3 flex flex-wrap items-center gap-1 border-t pt-2">
+      {/* The action bar spans the card and splits evenly, the way a post's actions do
+          everywhere: one segment each, a hairline between them. */}
+      <footer className="post-action-bar relative z-20 mt-2">
         <ReactionControl
           reaction={reaction}
           counts={reactionCounts}
           onPick={(kind) => react.mutateAsync(kind)}
         />
-        <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setOpenComments((open) => !open)}>
-          <MessageCircle className="h-4 w-4" />
-          {post.comment_count > 0 ? post.comment_count : t('feed.comment')}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className={cn('gap-1.5', saved && 'text-[color:var(--primary-text)]')}
+        <button type="button" className="post-action" onClick={() => setOpenComments((open) => !open)}>
+          <MessageCircle className="h-[18px] w-[18px]" />
+          <span>{t('feed.comment')}</span>
+        </button>
+        <button
+          type="button"
+          className={cn('post-action', saved && 'text-[color:var(--primary-text)]')}
           onClick={() => toggleSave.mutate()}
           aria-pressed={saved}
         >
-          <Bookmark className={cn('h-4 w-4', saved && 'fill-current')} />
-          {saved ? t('feed.saved') : t('feed.save')}
-        </Button>
+          <Bookmark className={cn('h-[18px] w-[18px]', saved && 'fill-current')} />
+          <span>{saved ? t('feed.saved') : t('feed.save')}</span>
+        </button>
       </footer>
+
+      {/* One or two comments under the bar, the way a feed shows them, with the way
+          into the rest. The thread itself still opens in place. */}
+      {post.comment_count > 0 && !openComments ? (
+        <div className="relative z-20 mt-1 space-y-1.5 border-t pt-2">
+          {preview.data?.items.slice(0, 2).map((comment) => (
+            <div key={comment.id} className="flex items-start gap-2">
+              <Avatar src={comment.author.avatar_url} name={comment.author.display_name} size="sm" />
+              <p className="min-w-0 rounded-2xl bg-surface-2 px-3 py-1.5 text-meta">
+                <span className="font-semibold">{comment.author.display_name}</span>{' '}
+                <span className="user-text" dir="auto">
+                  {comment.body}
+                </span>
+              </p>
+            </div>
+          ))}
+          {post.comment_count > 2 ? (
+            <button type="button" className="ps-1 text-meta text-muted hover:underline" onClick={() => setOpenComments(true)}>
+              {t('feed.commentsCount', { count: post.comment_count })}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {openComments ? (
         <div className="relative z-20">
