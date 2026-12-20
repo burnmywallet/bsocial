@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, ApiError, setAccessToken, setRefreshHandler } from '@/lib/api';
+import { setAccessToken, setRefreshHandler } from '@/core';
+import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useI18n } from '@/i18n';

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from './AuthProvider';
 import { ApiError } from '@/lib/api';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
 const schema = z.object({
@@ -131,7 +132,7 @@ export function LoginPage() {
                   const { authorize_url } = await api.facebook.start();
                   window.location.assign(authorize_url);
                 } catch (error) {
-                  setFormError(error instanceof ApiError ? error.message : t('auth.facebookFailed'));
+                  setFormError(errorMessage(error, t, 'auth.facebookFailed'));
                 }
               })();
             }}

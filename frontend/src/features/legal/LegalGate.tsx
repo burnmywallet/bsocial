@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -25,7 +26,7 @@ export function LegalGate() {
       void queryClient.invalidateQueries({ queryKey: ['legal-mine'] });
       toast.push(t('legal.accepted'), 'success');
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('common.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'common.error'), 'error'),
   });
 
   const pending = legal.data?.pending ?? [];

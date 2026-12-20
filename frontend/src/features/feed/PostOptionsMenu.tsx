@@ -11,7 +11,8 @@ import {
   Users,
   Globe2,
 } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
@@ -111,7 +112,7 @@ export function PostOptionsMenu({
       void queryClient.invalidateQueries({ queryKey: ['feed'] });
       void queryClient.invalidateQueries({ queryKey: ['user-posts'] });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('feed.genericError'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'feed.genericError'), 'error'),
   });
 
   const copyLink = async () => {

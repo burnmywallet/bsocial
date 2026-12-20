@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { BarChart3, ChevronLeft, ChevronRight, Plus, UserMinus, Users } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { PageCategory, SocialPage, Story } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,7 @@ import { PostCard } from '@/features/feed/PostCard';
 import { Composer } from '@/features/feed/Composer';
 import { ReelComposer } from '@/features/reels/ReelComposer';
 import { StoryComposer } from '@/features/stories/StoryComposer';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/features/auth/AuthProvider';
 
@@ -186,7 +187,7 @@ function CreatePageModal({
   const create = useMutation({
     mutationFn: () => api.pages.create({ name, category, about: about || null }),
     onSuccess: onCreated,
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'pages.error'), 'error'),
   });
 
   return (
@@ -292,7 +293,7 @@ export function PageDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['page', slug] });
       void queryClient.invalidateQueries({ queryKey: ['pages'] });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'pages.error'), 'error'),
   });
 
   // Whatever a page publishes moves the same counters, so one refresh covers all three.
@@ -313,13 +314,13 @@ export function PageDetailPage() {
       // The page's own lists come from the server, so they have to be asked again.
       published();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'pages.error'), 'error'),
   });
 
   const removeReel = useMutation({
     mutationFn: (reelId: string) => api.reels.remove(reelId),
     onSuccess: published,
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'pages.error'), 'error'),
   });
 
   const removeMember = useMutation({
@@ -328,7 +329,7 @@ export function PageDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['page-team', page?.id] });
       void queryClient.invalidateQueries({ queryKey: ['page', slug] });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'pages.error'), 'error'),
   });
 
   if (pageQuery.isLoading) return <Skeleton className="h-40 w-full rounded-2xl" />;
@@ -344,7 +345,7 @@ export function PageDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['page', slug] });
       void queryClient.invalidateQueries({ queryKey: ['pages'] });
     } catch (error) {
-      toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error');
+      toast.push(errorMessage(error, t, 'pages.error'), 'error');
     }
   };
 
@@ -740,7 +741,7 @@ function PageStoryViewer({
   const remove = useMutation({
     mutationFn: (storyId: string) => api.stories.remove(storyId),
     onSuccess: onRemoved,
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'pages.error'), 'error'),
   });
 
   return (

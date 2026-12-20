@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { Check, Copy, Globe, Link2, Lock, LogOut, Plus, Settings2, Users, X } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { Group, GroupPrivacy, GroupRole } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { PostCard } from '@/features/feed/PostCard';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 
@@ -97,7 +98,7 @@ export function GroupsPage() {
       );
       void queryClient.invalidateQueries({ queryKey: ['groups'] });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   return (
@@ -163,7 +164,7 @@ function CreateGroupModal({ open, onClose }: { open: boolean; onClose: () => voi
       void queryClient.invalidateQueries({ queryKey: ['groups'] });
       onClose();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   return (
@@ -253,7 +254,7 @@ export function GroupDetailPage() {
       toast.push(result.status === 'joined' ? t('groups.joined') : t('groups.requested'), 'success');
       refresh();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   const leave = useMutation({
@@ -262,7 +263,7 @@ export function GroupDetailPage() {
       toast.push(t('groups.left'), 'success');
       refresh();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   const post = useMutation({
@@ -271,7 +272,7 @@ export function GroupDetailPage() {
       setBody('');
       refresh();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   if (group.isLoading) return <Skeleton className="h-48 w-full rounded-2xl" />;
@@ -563,7 +564,7 @@ function ManageGroupModal({
       toast.push(t(kind === 'avatar' ? 'groups.avatarSaved' : 'groups.coverSaved'), 'success');
       onSaved();
     } catch (error) {
-      toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error');
+      toast.push(errorMessage(error, t, 'groups.error'), 'error');
     } finally {
       setUploading(null);
     }
@@ -576,7 +577,7 @@ function ManageGroupModal({
       onSaved();
       onClose();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   const remove = useMutation({
@@ -585,7 +586,7 @@ function ManageGroupModal({
       toast.push(t('groups.deleted'), 'success');
       window.location.assign('/groups');
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   return (
@@ -705,7 +706,7 @@ function InviteSection({ group }: { group: Group }) {
     onSuccess: (invite) => {
       setCreated({ id: invite.id, url: `${window.location.origin}/join/${invite.token}` });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   const revoke = useMutation({
@@ -714,7 +715,7 @@ function InviteSection({ group }: { group: Group }) {
       setCreated(null);
       toast.push(t('invite.revoked'), 'success');
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('groups.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'groups.error'), 'error'),
   });
 
   return (

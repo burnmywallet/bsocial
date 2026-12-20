@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Flag } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { ReportReason, ReportTarget } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
 const REASONS: ReportReason[] = [
@@ -50,7 +51,7 @@ export function ReportDialog({
       setDetails('');
       toast.push(t('reports.sent'), 'success');
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('reports.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'reports.error'), 'error'),
   });
 
   return (

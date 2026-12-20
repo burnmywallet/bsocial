@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, ShieldCheck, UserCheck, Users } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -60,13 +61,13 @@ export function AdminPage() {
       await refresh();
       push(t('common.confirm'), 'success');
     },
-    onError: (error) => push(error instanceof ApiError ? error.message : t('common.error'), 'error'),
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
   });
 
   const reinstate = useMutation({
     mutationFn: (id: string) => api.admin.reinstate(id),
     onSuccess: refresh,
-    onError: (error) => push(error instanceof ApiError ? error.message : t('common.error'), 'error'),
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
   });
 
   const cards = [

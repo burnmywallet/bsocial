@@ -1,6 +1,7 @@
+import { errorMessage } from '@/core';
 import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n, type Language } from '@/i18n';
 import { THEMES, useTheme, type ThemeName } from '@/theme/ThemeProvider';
@@ -30,7 +31,7 @@ export function AppearanceSettingsPage() {
       setUser({ ...user, settings });
       push(t('settings.appearanceSaved'), 'success');
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     } finally {
       setSaving(false);
     }
