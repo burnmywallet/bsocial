@@ -132,7 +132,7 @@ export function ProfilePage() {
           {/* Only a photo needs the scrim: over the gradient band it would wash the
               brand colour out to the surface colour. */}
           {cover ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[color:var(--surface)] to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/45 to-transparent" />
           ) : null}
           <div className="absolute -bottom-9 start-4 sm:start-5">
             <Avatar src={data.avatar_url} name={data.display_name} size="xl" ring />

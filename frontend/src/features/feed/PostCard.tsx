@@ -93,6 +93,19 @@ function PostMedia({ media }: { media: Post['media'] }) {
   );
 }
 
+/**
+ * A hashtag or a handle is a run of latin or arabic characters with a prefix, and
+ * inside an Arabic sentence the browser would otherwise put the prefix on the far
+ * side ("Cairo#" instead of "#Cairo"). Isolating each one keeps it whole.
+ */
+const TAG_OR_HANDLE = /([#@][\p{L}\p{N}_]{1,50})/u;
+
+function bodyParts(body: string) {
+  return body.split(TAG_OR_HANDLE).map((part, index) =>
+    TAG_OR_HANDLE.test(part) && part.length > 1 ? <bdi key={index}>{part}</bdi> : part,
+  );
+}
+
 export function PostCard({
   post,
   avatarUrl,
@@ -226,7 +239,7 @@ export function PostCard({
         />
       </header>
 
-      <p dir="auto" className="mt-3 whitespace-pre-wrap break-words text-body-lg">{post.body}</p>
+      <p dir="auto" className="mt-3 whitespace-pre-wrap break-words text-body-lg">{bodyParts(post.body)}</p>
 
       {post.link_url ? <LinkPreviewCard url={post.link_url} /> : null}
 
