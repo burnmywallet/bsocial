@@ -371,6 +371,8 @@ export const api = {
     },
     deleteAttachment: (id: string) =>
       rawRequest<{ message: string }>(`/media/attachments/${id}`, { method: 'DELETE' }),
+    repost: (id: string) => rawRequest<Post>(`/posts/${id}/repost`, { method: 'POST' }),
+    unrepost: (id: string) => rawRequest<Post>(`/posts/${id}/repost`, { method: 'DELETE' }),
     save: (id: string) => rawRequest<{ message: string }>(`/posts/${id}/save`, { method: 'POST' }),
     unsave: (id: string) => rawRequest<{ message: string }>(`/posts/${id}/save`, { method: 'DELETE' }),
     hide: (id: string) => rawRequest<{ message: string }>(`/posts/${id}/hide`, { method: 'POST' }),

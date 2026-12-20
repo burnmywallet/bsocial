@@ -248,6 +248,8 @@ describe('pages', () => {
           is_mine: true,
           can_edit: true,
           can_delete: true,
+          repost_count: 0,
+          reposted: false,
         },
       ],
       total: 1,
