@@ -1,0 +1,152 @@
+/* App chrome: the top bar, the tab bar and the screen that sits between them. */
+@layer components {
+  /* The bar at the top of the screen. It is the app's, not the page's: a title,
+     a back affordance when there is somewhere to go back to, and one or two
+     actions. Content scrolls underneath it, so it carries its own fill. */
+  .app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: calc(var(--app-bar-h) + var(--safe-top));
+    padding: var(--safe-top) var(--space-2) 0;
+    background: var(--chrome);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: 1px solid var(--chrome-border);
+  }
+
+  .app-bar-title {
+    @apply truncate text-title-sm font-semibold;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  /* A square that is exactly a touch target, with the icon centred in it. */
+  .app-bar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap);
+    height: var(--tap);
+    border-radius: 999px;
+    color: var(--text);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-fast) var(--ease-standard);
+  }
+
+  .app-bar-btn:hover {
+    background: var(--surface-2);
+  }
+
+  .app-bar-btn:active {
+    background: var(--surface-2);
+    transform: scale(0.94);
+  }
+
+  /* The bottom tab bar. Five destinations, an active state you can read at a
+     glance, and room for the home indicator. */
+  .tab-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+    min-height: calc(var(--tab-bar-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--chrome);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-top: 1px solid var(--chrome-border);
+  }
+
+  .tab-item {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--tab-bar-h);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    transition: color var(--dur-fast) var(--ease-standard);
+  }
+
+  .tab-item:active {
+    transform: scale(0.96);
+  }
+
+  .tab-item[aria-current='page'],
+  .tab-item[data-active='true'] {
+    color: var(--text);
+  }
+
+  /* The active tab carries a pill behind its icon, the way a Material bar does,
+     instead of only a colour change. */
+  .tab-item .tab-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 30px;
+    border-radius: 999px;
+    transition: background-color var(--dur-base) var(--ease-standard);
+  }
+
+  .tab-item[aria-current='page'] .tab-icon,
+  .tab-item[data-active='true'] .tab-icon {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+
+  /* The scrolling part of a screen. It owns the gutter and the space the bars
+     need, so a screen never has to know the bar heights. */
+  .screen {
+    padding: var(--space-4) var(--gutter) calc(var(--tab-bar-h) + var(--safe-bottom) + var(--space-6));
+    animation: screen-in var(--dur-slow) var(--ease-out) both;
+  }
+
+  @media (min-width: 1024px) {
+    .screen {
+      padding: var(--space-6) var(--space-8) var(--space-8);
+      animation: none;
+    }
+  }
+
+  /* A pushed screen enters from the trailing edge, the way a platform pushes a
+     view, rather than fading up from nowhere. */
+  @keyframes screen-in {
+    from {
+      opacity: 0.4;
+      transform: translate3d(16px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  [dir='rtl'] .screen {
+    animation-name: screen-in-rtl;
+  }
+
+  @keyframes screen-in-rtl {
+    from {
+      opacity: 0.4;
+      transform: translate3d(-16px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  
+}

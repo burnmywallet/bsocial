@@ -1,0 +1,156 @@
+/* Controls: buttons, fields, chips, segmented controls, skeletons. */
+@layer components {
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 font-semibold;
+    border-radius: var(--radius-md);
+    padding: 0 var(--space-4);
+    font-size: var(--text-body);
+    line-height: var(--leading-tight);
+    /* A finger is not a mouse pointer. */
+    min-height: var(--tap);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard),
+      transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* A disabled fill reads as a broken button; flatten it to a surface. */
+  .btn-primary:disabled {
+    background: var(--surface-2);
+    color: var(--muted);
+    opacity: 1;
+    box-shadow: none;
+  }
+
+  /* One solid brand fill. The three-stop gradient stays for covers and avatars,
+     where it is artwork, not for every button on the screen. */
+  .btn-primary {
+    background: var(--fill);
+    color: var(--fill-text);
+    box-shadow: 0 6px 18px -10px var(--glow);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--fill), #ffffff 8%);
+  }
+
+  .btn-secondary {
+    @apply text-text;
+    background: var(--surface-2);
+    border: 1px solid color-mix(in oklab, var(--border), transparent 30%);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--surface-2), var(--text) 6%);
+  }
+
+  .btn-ghost {
+    @apply text-muted;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .btn-danger {
+    @apply text-white;
+    background: var(--danger);
+    border-color: transparent;
+  }
+
+  /* Compact, but still a finger target: 36px of fill inside 44px of padding. */
+  .btn-sm {
+    padding: 0 var(--space-3);
+    font-size: var(--text-meta);
+    min-height: 36px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Filled field, no box: the frame appears as a ring on focus, which is what a
+     native form does. */
+  .input {
+    @apply w-full text-text placeholder:text-muted focus:outline-none;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-3);
+    min-height: 48px;
+    font-size: var(--text-body-lg);
+    transition: box-shadow var(--dur-fast) var(--ease-standard),
+      background-color var(--dur-fast) var(--ease-standard);
+  }
+
+  .input:focus {
+    background: var(--surface);
+    box-shadow: 0 0 0 2px var(--ring);
+  }
+
+  .input[aria-invalid='true'] {
+    box-shadow: 0 0 0 1px var(--danger);
+  }
+
+  .label {
+    @apply mb-1.5 block text-meta font-medium text-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full text-meta font-medium text-muted;
+    border: 1px solid var(--border);
+    padding: 0 var(--space-3);
+    min-height: 32px;
+  }
+
+  .chip:active {
+    transform: scale(0.97);
+  }
+
+  /* A segmented control: one track, one raised segment. */
+  .segmented {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .segmented > button {
+    flex: 1 1 0;
+    min-height: 36px;
+    border-radius: 999px;
+    font-size: var(--text-meta);
+    font-weight: 600;
+    color: var(--muted);
+    transition: background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
+  }
+
+  .segmented > button[aria-selected='true'],
+  .segmented > button[data-active='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--elev-1);
+  }
+
+  .link {
+    @apply underline-offset-4 hover:underline;
+    color: var(--primary-text);
+  }
+
+  .skeleton {
+    @apply rounded-lg bg-surface-2;
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+    background-size: 400px 100%;
+    @apply animate-shimmer;
+  }
+
+  
+}
