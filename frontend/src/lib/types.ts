@@ -30,13 +30,24 @@ export interface Profile {
   cover: Media | null;
 }
 
+export type PlatformTheme = 'auto' | 'material' | 'ios';
+export type Density = 'comfortable' | 'compact';
+
+/** The account's appearance, as `/me/preferences` reads and writes it. */
+export interface Preferences {
+  platform_theme: PlatformTheme;
+  color_theme: ThemeName;
+  language: Language;
+  density: Density;
+}
+
 export interface Settings {
   language: Language;
   theme: ThemeName;
   /** Which skin the interface is drawn in; `auto` follows the device. */
-  platform?: 'auto' | 'android' | 'ios';
+  platform_theme?: PlatformTheme;
   /** `comfortable` is the default; `compact` tightens rows and cards. */
-  density?: 'comfortable' | 'compact';
+  density?: Density;
   reduced_motion: boolean;
   email_notifications: boolean;
   who_can_follow: 'everyone' | 'followers';

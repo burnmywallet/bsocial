@@ -7,6 +7,8 @@ import { I18nProvider } from './i18n';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { ToastProvider } from './components/ui/Toast';
+import { ContextMenuProvider } from './components/ui/ContextMenu';
+import { ReportProvider } from './features/moderation/ReportProvider';
 import './styles/globals.css';
 
 const queryClient = new QueryClient({
@@ -27,7 +29,11 @@ createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             <AuthProvider>
               <ToastProvider>
-                <App />
+                <ReportProvider>
+                  <ContextMenuProvider>
+                    <App />
+                  </ContextMenuProvider>
+                </ReportProvider>
               </ToastProvider>
             </AuthProvider>
           </BrowserRouter>

@@ -7,6 +7,8 @@ import type { Group, GroupPrivacy, GroupRole } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ClickableCard } from '@/components/ui/ClickableCard';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { useGroupCommands } from '@/features/menus/entityMenus';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -32,7 +34,12 @@ function GroupCover({ group, className }: { group: Group; className?: string }) 
 
 function GroupCard({ group, onJoin }: { group: Group; onJoin: (group: Group) => void }) {
   const { t } = useI18n();
+  const contextMenu = useContextMenu();
+  const commands = useGroupCommands(group, { onJoin: () => onJoin(group) });
+  const press = useLongPress(({ x, y }) => contextMenu.open({ groups: commands, x, y, title: group.name }));
+
   return (
+    <div {...press}>
     <ClickableCard to={`/groups/${group.slug}`} label={group.name} className="rounded-2xl">
       <div className="h-24">
         <GroupCover group={group} />
@@ -75,6 +82,7 @@ function GroupCard({ group, onJoin }: { group: Group; onJoin: (group: Group) => 
         </div>
       </div>
     </ClickableCard>
+    </div>
   );
 }
 

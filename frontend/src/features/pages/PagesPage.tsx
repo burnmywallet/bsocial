@@ -7,6 +7,8 @@ import type { PageCategory, SocialPage, Story } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ClickableCard } from '@/components/ui/ClickableCard';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { usePageCommands } from '@/features/menus/entityMenus';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -26,7 +28,12 @@ function pageGradient(page: SocialPage) {
 
 function PageCard({ page }: { page: SocialPage }) {
   const { t } = useI18n();
+  const contextMenu = useContextMenu();
+  const commands = usePageCommands(page);
+  const press = useLongPress(({ x, y }) => contextMenu.open({ groups: commands, x, y, title: page.name }));
+
   return (
+    <div {...press}>
     <ClickableCard to={`/pages/${page.slug}`} label={page.name} className="rounded-2xl">
       <div className="h-20">
         {page.cover ? (
@@ -70,6 +77,7 @@ function PageCard({ page }: { page: SocialPage }) {
         </div>
       </div>
     </ClickableCard>
+    </div>
   );
 }
 

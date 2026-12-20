@@ -5,6 +5,8 @@ import { Bookmark, Globe2, Lock, MessageCircle, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { ClickableCard } from '@/components/ui/ClickableCard';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { usePostCommands } from '@/features/menus/entityMenus';
 import { Badge } from '@/components/ui/Badge';
 import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
@@ -127,6 +129,14 @@ export function PostCard({
   );
   const [saved, setSaved] = useState(post.saved);
   // Two comments are enough to preview; the thread fetches its own page when opened.
+  // Right click on a wide screen, long press on a phone: the same commands the
+  // card's own menu offers, plus the ones that only make sense on a surface.
+  const contextMenu = useContextMenu();
+  const commands = usePostCommands(post, { onSavedChange: setSaved, onRemoved });
+  const press = useLongPress(({ x, y }) =>
+    contextMenu.open({ groups: commands, x, y, title: post.author.display_name }),
+  );
+
   const preview = useQuery({
     queryKey: ['comments', post.id, 'preview'],
     queryFn: () => api.content.comments(post.id, { limit: 2 }),
@@ -161,6 +171,7 @@ export function PostCard({
   const VisibilityIcon = visibilityIcon[post.visibility];
 
   return (
+    <div {...press}>
     <ClickableCard
       to={`/p/${post.id}`}
       label={`${post.author.display_name}: ${post.body.slice(0, 60)}`}
@@ -309,5 +320,6 @@ export function PostCard({
         </div>
       ) : null}
     </ClickableCard>
+    </div>
   );
 }
