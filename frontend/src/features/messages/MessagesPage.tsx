@@ -206,7 +206,7 @@ export function MessagesPage() {
       />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('messages.title')}</h1>
+          <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('messages.title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('messages.subtitle')}</p>
         </div>
         {hasThreads ? (

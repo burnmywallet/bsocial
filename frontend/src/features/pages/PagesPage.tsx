@@ -91,7 +91,7 @@ export function PagesPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('pages.title')}</h1>
+          <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('pages.title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('pages.subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => setCreating(true)}>

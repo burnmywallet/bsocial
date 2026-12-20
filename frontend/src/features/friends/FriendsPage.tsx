@@ -52,7 +52,7 @@ export function FriendsPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold">{t('friends.title')}</h1>
+        <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('friends.title')}</h1>
         <p className="mt-1 text-sm text-muted">{t('friends.subtitle')}</p>
       </header>
 
