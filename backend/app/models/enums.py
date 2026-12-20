@@ -117,6 +117,17 @@ class PageCategory(StrEnum):
     CREATOR = "creator"
 
 
+class PagePrivacy(StrEnum):
+    """Who may read a page's content.
+
+    `FOLLOWERS` is a group's private state under the name that says who can see it: the
+    page's team and the people who follow it.
+    """
+
+    PUBLIC = "public"
+    FOLLOWERS = "followers"
+
+
 class ReportTarget(StrEnum):
     POST = "post"
     COMMENT = "comment"

@@ -18,12 +18,14 @@ export function ReelComposer({
   onClose,
   onCreated,
   pageId,
+  pageAudience = 'public',
   inline = false,
 }: {
   open?: boolean;
   onClose?: () => void;
   onCreated: () => void;
   pageId?: string;
+  pageAudience?: 'public' | 'followers';
   inline?: boolean;
 }) {
   const { t } = useI18n();
@@ -75,7 +77,9 @@ export function ReelComposer({
         />
       </label>
       {pageId ? (
-        <p className="text-xs text-muted">{t('pages.publicNote')}</p>
+        <p className="text-xs text-muted">
+          {pageAudience === 'followers' ? t('pages.followersNote') : t('pages.publicNote')}
+        </p>
       ) : (
         <label className="block">
           <span className="label">{t('reels.visibility')}</span>

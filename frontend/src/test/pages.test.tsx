@@ -15,6 +15,7 @@ const followMock = vi.fn();
 const analyticsMock = vi.fn();
 const teamMock = vi.fn();
 const createPostMock = vi.fn();
+const updateMock = vi.fn();
 const reelsMock = vi.fn();
 const storiesMock = vi.fn();
 const createReelMock = vi.fn();
@@ -37,6 +38,7 @@ vi.mock('@/lib/api', () => ({
       analytics: () => analyticsMock(),
       team: () => teamMock(),
       createPost: (...args: unknown[]) => createPostMock(...args),
+      update: (...args: unknown[]) => updateMock(...args),
       reels: () => reelsMock(),
       stories: () => storiesMock(),
       createReel: (...args: unknown[]) => createReelMock(...args),
@@ -56,6 +58,7 @@ const basePage: SocialPage = {
   slug: 'nile-roast',
   name: 'Nile Coffee Roasters',
   category: 'business',
+  privacy: 'public',
   about: 'Small roastery in Alexandria.',
   website: null,
   location: 'Alexandria',
@@ -105,6 +108,7 @@ describe('pages', () => {
     });
     teamMock.mockReset().mockResolvedValue({ items: [], total: 0 });
     createPostMock.mockReset().mockResolvedValue({ items: [], next_cursor: null });
+    updateMock.mockReset().mockResolvedValue({ ...basePage, privacy: 'followers' });
     reelsMock.mockReset().mockResolvedValue({ items: [], total: 0 });
     storiesMock.mockReset().mockResolvedValue({ items: [], total: 0 });
     createReelMock.mockReset().mockResolvedValue({ id: 'rl1' });
@@ -177,6 +181,33 @@ describe('pages', () => {
     fireEvent.change(screen.getByLabelText(/video/i), { target: { files: [file] } });
     await user.click(screen.getByRole('button', { name: /publish reel/i }));
     await waitFor(() => expect(createReelMock).toHaveBeenCalledWith('pg1', { media_id: 'm1', caption: null }));
+  });
+
+  it('lets the team choose the page audience and follows the server afterwards', async () => {
+    bySlugMock.mockResolvedValue({ ...basePage, my_role: 'owner', can_manage: true, can_post: true });
+    updateMock.mockResolvedValue({ ...basePage, privacy: 'followers' });
+    const user = userEvent.setup();
+    wrap();
+
+    const control = await screen.findByLabelText(/who can see the page/i);
+    await user.selectOptions(control, 'followers');
+    await waitFor(() => expect(updateMock).toHaveBeenCalledWith('pg1', { privacy: 'followers' }));
+  });
+
+  it('shows the author the audience the server will actually use', async () => {
+    bySlugMock.mockResolvedValue({ ...basePage, privacy: 'followers', my_role: 'owner', can_manage: true, can_post: true });
+    wrap();
+
+    // The composer chip and the owner's help text both say followers, not "Everyone".
+    const chip = await screen.findByTitle(/only the page’s followers and team/i);
+    expect(chip).toHaveTextContent('Followers');
+    expect(screen.queryByTitle(/pages publish publicly/i)).not.toBeInTheDocument();
+  });
+
+  it('tells a stranger that a followers page shares with its followers', async () => {
+    bySlugMock.mockResolvedValue({ ...basePage, privacy: 'followers' });
+    wrap();
+    expect(await screen.findByText(/shares with its followers/i)).toBeInTheDocument();
   });
 
   it('shows the page team its own stories and reels', async () => {

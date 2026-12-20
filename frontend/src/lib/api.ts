@@ -538,6 +538,7 @@ export const api = {
         accent: string;
         avatar_id: string | null;
         cover_id: string | null;
+        privacy: 'public' | 'followers';
       }>,
     ) => rawRequest<SocialPage>(`/pages/${id}`, { method: 'PATCH', body: input }),
     remove: (id: string) => rawRequest<{ message: string }>(`/pages/${id}`, { method: 'DELETE' }),

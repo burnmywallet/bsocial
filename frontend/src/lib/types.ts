@@ -303,6 +303,8 @@ export interface SocialPage {
   slug: string;
   name: string;
   category: PageCategory;
+  /** Who may read what the page publishes. The page is findable either way. */
+  privacy: 'public' | 'followers';
   about: string | null;
   website: string | null;
   location: string | null;

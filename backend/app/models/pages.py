@@ -1,4 +1,4 @@
-"""Pages: a public identity for a person, a business or a creator.
+"""Pages: a shared identity for a person, a business or a creator.
 
 A page is a `ContentContainer` of kind PAGE, exactly like a group, so membership, roles
 and the capability checks are the same tables and the same code. The page row adds what a
@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.content import ContentContainer
-from app.models.enums import PageCategory
+from app.models.enums import PageCategory, PagePrivacy
 from app.models.user import enum_column
 
 
@@ -35,6 +35,11 @@ class Page(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     category: Mapped[PageCategory] = mapped_column(
         enum_column(PageCategory, "page_category"), default=PageCategory.BUSINESS, nullable=False
+    )
+    # Who may read what the page publishes. A page is findable either way; this only
+    # decides who sees its posts, reels and stories. See `permissions.can_view_page`.
+    privacy: Mapped[PagePrivacy] = mapped_column(
+        enum_column(PagePrivacy, "page_privacy"), default=PagePrivacy.PUBLIC, nullable=False
     )
     about: Mapped[str | None] = mapped_column(Text)
     website: Mapped[str | None] = mapped_column(String(200))
@@ -50,7 +55,7 @@ class Page(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     container: Mapped[ContentContainer] = relationship()
 
-    __table_args__ = (Index("ix_pages_category", "category"),)
+    __table_args__ = (Index("ix_pages_category", "category"), Index("ix_pages_privacy", "privacy"))
 
 
 __all__ = ["Page"]

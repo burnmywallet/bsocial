@@ -296,6 +296,27 @@ def can_view_content(
     return profile_visible
 
 
+def can_view_page(db: Session, page: object, viewer: User | None, ctx: ViewerContext | None = None) -> bool:
+    """The one rule for reading what a page publishes.
+
+    A public page is readable by anyone; a followers page only by its team and the people
+    who follow it. Posts, reels and stories all end up here, so there is one decision
+    rather than three that can drift apart.
+    """
+    from app.models.enums import PagePrivacy
+
+    if page is None or page.deleted_at is not None:  # type: ignore[attr-defined]
+        return False
+    if page.privacy == PagePrivacy.PUBLIC:  # type: ignore[attr-defined]
+        return True
+    if viewer is None:
+        return False
+    container_id = page.container_id  # type: ignore[attr-defined]
+    if ctx is not None:
+        return ctx.role(container_id) is not None
+    return container_role(db, page.container, viewer) is not None  # type: ignore[attr-defined]
+
+
 def _can_view_container_content(
     db: Session, content: Content, viewer: User | None, ctx: ViewerContext | None = None
 ) -> bool:
@@ -311,13 +332,13 @@ def _can_view_container_content(
     if container is None:
         return True
     if container.kind == ContainerKind.PAGE:
-        # Pages are public, but a deleted page has no audience at all.
+        # A page's own setting decides: public, or its followers and its team.
         page = (
             ctx.page(container.id)
             if ctx is not None
             else db.scalar(select(Page).where(Page.container_id == container.id))
         )
-        return page is not None and page.deleted_at is None
+        return can_view_page(db, page, viewer, ctx)
     if container.kind != ContainerKind.GROUP:
         return True
     group = (

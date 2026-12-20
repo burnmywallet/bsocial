@@ -1,9 +1,9 @@
 """Pages: create, discover, follow, run, and post as a page.
 
 Membership and roles live on `ContainerMember`, the same table the capability checks
-already use, so a page cannot invent a second permission rule. Pages are public: a page
-that exists is readable by anyone, and its posts are visible wherever the author's own
-audience rules allow.
+already use, so a page cannot invent a second permission rule. The page's own audience
+setting decides who may read it and the content it holds: a public page is readable by
+anyone, a followers page only by its team and its followers.
 
 Who may do what, in one place:
   owner     - everything, including roles, deletion and the page's identity
@@ -131,6 +131,7 @@ def serialize(db: Session, viewer: User | None, pages: list[Page]) -> list[PageO
                 website=page.website,
                 location=page.location,
                 accent=page.accent,
+                privacy=page.privacy,
                 created_at=page.created_at,
                 follower_count=_follower_count(db, page),
                 post_count=_post_count(db, page),
@@ -257,6 +258,8 @@ def update_page(db: Session, user: User, page: Page, fields: dict) -> Page:
         page.location = (fields["location"] or "").strip() or None
     if fields.get("accent"):
         page.accent = fields["accent"].lower()
+    if "privacy" in fields:
+        page.privacy = fields["privacy"]
     if fields.get("category"):
         if role != ContainerRole.OWNER:
             raise ForbiddenError("Only the owner can change a page's category")
@@ -407,8 +410,8 @@ def create_page_post(db: Session, author: User, page: Page, payload: PostCreate)
     content = Content(
         container_id=page.container_id,
         author_id=author.id,
-        # The page is public; the post keeps the ordinary public audience and the
-        # container check stays the only thing that decides who may read it.
+        # A page post carries no audience of its own: the page's audience setting is
+        # what narrows it, and the container check decides who may read it.
         visibility=AudienceVisibility.PUBLIC,
         content_type=ContentType.POST,
     )

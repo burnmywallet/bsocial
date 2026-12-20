@@ -17,12 +17,14 @@ export function StoryComposer({
   onClose,
   onCreated,
   pageId,
+  pageAudience = 'public',
   inline = false,
 }: {
   open?: boolean;
   onClose?: () => void;
   onCreated: () => void;
   pageId?: string;
+  pageAudience?: 'public' | 'followers';
   inline?: boolean;
 }) {
   const { t } = useI18n();
@@ -67,7 +69,11 @@ export function StoryComposer({
         accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm"
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
-      {pageId ? <p className="text-xs text-muted">{t('pages.publicNote')}</p> : null}
+      {pageId ? (
+        <p className="text-xs text-muted">
+          {pageAudience === 'followers' ? t('pages.followersNote') : t('pages.publicNote')}
+        </p>
+      ) : null}
       <div className="flex items-center justify-between gap-2">
         <Button size="sm" variant="ghost" onClick={() => fileInput.current?.click()}>
           {file ? file.name.slice(0, 24) : t('stories.pickMedia')}

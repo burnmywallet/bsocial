@@ -304,6 +304,18 @@ export function PageDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['pages'] });
   };
 
+  const setAudience = useMutation({
+    mutationFn: (privacy: 'public' | 'followers') => api.pages.update(page!.id, { privacy }),
+    onSuccess: () => {
+      toast.push(t('pages.audienceSaved'), 'success');
+      void queryClient.invalidateQueries({ queryKey: ['page', slug] });
+      void queryClient.invalidateQueries({ queryKey: ['pages'] });
+      // The page's own lists come from the server, so they have to be asked again.
+      published();
+    },
+    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('pages.error'), 'error'),
+  });
+
   const removeReel = useMutation({
     mutationFn: (reelId: string) => api.reels.remove(reelId),
     onSuccess: published,
@@ -470,13 +482,14 @@ export function PageDetailPage() {
                 displayName={page.name}
                 onCreated={published}
                 pageId={page.id}
+                pageAudience={page.privacy}
                 variant="plain"
                 placeholder={t('pages.composerPlaceholder')}
               />
             ) : publishKind === 'story' ? (
-              <StoryComposer inline pageId={page.id} onCreated={published} />
+              <StoryComposer inline pageId={page.id} pageAudience={page.privacy} onCreated={published} />
             ) : (
-              <ReelComposer inline pageId={page.id} onCreated={published} />
+              <ReelComposer inline pageId={page.id} pageAudience={page.privacy} onCreated={published} />
             )}
           </div>
         </section>
@@ -509,7 +522,16 @@ export function PageDetailPage() {
         <section className="space-y-3">
           {posts.isLoading ? <Skeleton className="h-28 w-full" /> : null}
           {(posts.data?.items.length ?? 0) === 0 && !posts.isLoading ? (
-            <EmptyState title={t('pages.noPosts')} body={page.can_post ? t('pages.noPostsOwner') : undefined} />
+            <EmptyState
+              title={page.privacy === 'followers' && !page.is_following ? t('pages.followersOnly') : t('pages.noPosts')}
+              body={
+                page.can_post
+                  ? t('pages.noPostsOwner')
+                  : page.privacy === 'followers' && !page.is_following
+                    ? t('pages.followersOnlyBody')
+                    : undefined
+              }
+            />
           ) : null}
           {posts.data?.items.map((post) => (
             <PostCard
@@ -564,6 +586,25 @@ export function PageDetailPage() {
         </section>
 
         <aside className="space-y-4">
+          {page.can_manage ? (
+            <section className="card p-4">
+              <h2 className="text-sm font-semibold">{t('pages.audience')}</h2>
+              <select
+                className="input mt-2"
+                aria-label={t('pages.audience')}
+                value={page.privacy}
+                disabled={setAudience.isPending}
+                onChange={(event) => setAudience.mutate(event.target.value as 'public' | 'followers')}
+              >
+                <option value="public">{t('pages.audiencePublic')}</option>
+                <option value="followers">{t('pages.audienceFollowers')}</option>
+              </select>
+              <p className="mt-2 text-[11px] text-muted">
+                {page.privacy === 'followers' ? t('pages.followersNote') : t('pages.publicNote')}
+              </p>
+            </section>
+          ) : null}
+
           {page.can_manage ? (
             <section className="card p-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold">

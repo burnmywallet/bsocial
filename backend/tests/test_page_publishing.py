@@ -247,3 +247,137 @@ def test_the_page_post_count_ignores_reels_and_stories(client, user):
     seen = client.get(f"/api/v1/pages/{page['id']}", headers=auth_headers(user["access_token"]))
     assert seen.status_code == 200, seen.text
     assert seen.json()["post_count"] == 1
+
+
+# ---------------------------------------------------------------- who may read a page
+def _set_privacy(client, account, page_id, privacy: str):
+    return client.patch(
+        f"/api/v1/pages/{page_id}",
+        json={"privacy": privacy},
+        headers=auth_headers(account["access_token"]),
+    )
+
+
+def _stranger(client):
+    from tests.conftest import register_user
+
+    return register_user(client, display_name="A Stranger")
+
+
+def test_only_the_team_changes_the_page_audience(client, user, second_user):
+    page = _page(client, user)
+    _follow(client, second_user, page["id"])
+
+    changed = _set_privacy(client, user, page["id"], "followers")
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["privacy"] == "followers"
+
+    refused = _set_privacy(client, second_user, page["id"], "public")
+    assert refused.status_code == 403, refused.text
+
+    seen = client.get(f"/api/v1/pages/{page['id']}", headers=auth_headers(second_user["access_token"]))
+    assert seen.json()["privacy"] == "followers"
+
+
+def test_a_followers_page_hides_its_story_from_a_stranger(client, user, second_user):
+    page = _page(client, user)
+    _set_privacy(client, user, page["id"], "followers")
+    story = _page_story(client, user, page["id"], body="for our followers").json()
+    _follow(client, second_user, page["id"])
+    stranger = _stranger(client)
+
+    assert client.get(f"/api/v1/stories/{story['id']}", headers=auth_headers(stranger["access_token"])).status_code == 404
+    assert _tray(client, stranger)["items"] == []
+    listed = client.get(f"/api/v1/pages/{page['id']}/stories", headers=auth_headers(stranger["access_token"]))
+    assert listed.status_code == 200
+    assert listed.json()["items"] == []
+
+    # A follower still sees it, and so does the team.
+    assert client.get(f"/api/v1/stories/{story['id']}", headers=auth_headers(second_user["access_token"])).status_code == 200
+    assert len(_tray(client, second_user)["items"]) == 1
+    assert client.get(f"/api/v1/stories/{story['id']}", headers=auth_headers(user["access_token"])).status_code == 200
+
+
+def test_a_followers_page_hides_its_post_from_a_stranger(client, user, second_user):
+    page = _page(client, user)
+    _set_privacy(client, user, page["id"], "followers")
+    post = _page_post(client, user, page["id"], body="for our followers").json()["items"][0]
+    _follow(client, second_user, page["id"])
+    stranger = _stranger(client)
+
+    assert client.get(f"/api/v1/posts/{post['id']}", headers=auth_headers(stranger["access_token"])).status_code == 404
+    assert client.get(f"/api/v1/posts/{post['id']}", headers=auth_headers(second_user["access_token"])).status_code == 200
+    assert client.get(f"/api/v1/posts/{post['id']}", headers=auth_headers(user["access_token"])).status_code == 200
+
+
+def test_a_followers_page_hides_its_reel_from_a_stranger(client, user, second_user):
+    page = _page(client, user)
+    _set_privacy(client, user, page["id"], "followers")
+    media = _upload(client, user, mp4_bytes())
+    reel = _page_reel(client, user, page["id"], media["id"], caption="for our followers").json()
+    _follow(client, second_user, page["id"])
+    stranger = _stranger(client)
+
+    assert client.get(f"/api/v1/reels/{reel['id']}", headers=auth_headers(stranger["access_token"])).status_code == 404
+    discover = client.get("/api/v1/reels", params={"scope": "discover"}, headers=auth_headers(stranger["access_token"]))
+    assert reel["id"] not in [item["id"] for item in discover.json()["items"]]
+
+    assert client.get(f"/api/v1/reels/{reel['id']}", headers=auth_headers(second_user["access_token"])).status_code == 200
+    assert client.get(f"/api/v1/reels/{reel['id']}", headers=auth_headers(user["access_token"])).status_code == 200
+
+
+def test_a_public_page_stays_readable_by_anyone(client, user):
+    page = _page(client, user)
+    assert page["privacy"] == "public"
+    story = _page_story(client, user, page["id"], body="anyone can read this").json()
+    post = _page_post(client, user, page["id"], body="anyone can read this too").json()["items"][0]
+    media = _upload(client, user, mp4_bytes())
+    reel = _page_reel(client, user, page["id"], media["id"], caption="and this").json()
+    stranger = _stranger(client)
+
+    assert client.get(f"/api/v1/stories/{story['id']}", headers=auth_headers(stranger["access_token"])).status_code == 200
+    assert client.get(f"/api/v1/posts/{post['id']}", headers=auth_headers(stranger["access_token"])).status_code == 200
+    assert client.get(f"/api/v1/reels/{reel['id']}", headers=auth_headers(stranger["access_token"])).status_code == 200
+
+
+def test_a_followers_page_is_still_findable(client, user):
+    page = _page(client, user)
+    _set_privacy(client, user, page["id"], "followers")
+    stranger = _stranger(client)
+
+    listed = client.get("/api/v1/pages", params={"q": page["name"]}, headers=auth_headers(stranger["access_token"]))
+    assert listed.status_code == 200, listed.text
+    assert page["id"] in [item["id"] for item in listed.json()["items"]]
+
+    by_slug = client.get(f"/api/v1/pages/by-slug/{page['slug']}", headers=auth_headers(stranger["access_token"]))
+    assert by_slug.status_code == 200
+    assert by_slug.json()["privacy"] == "followers"
+    assert by_slug.json()["can_post"] is False
+
+
+def test_an_explicit_null_audience_is_refused_and_changes_nothing(client, user):
+    page = _page(client, user)
+    assert _set_privacy(client, user, page["id"], "followers").status_code == 200
+
+    refused = client.patch(
+        f"/api/v1/pages/{page['id']}",
+        json={"privacy": None},
+        headers=auth_headers(user["access_token"]),
+    )
+    assert refused.status_code == 422, refused.text
+
+    seen = client.get(f"/api/v1/pages/{page['id']}", headers=auth_headers(user["access_token"]))
+    assert seen.json()["privacy"] == "followers"
+
+
+def test_leaving_the_audience_out_keeps_the_current_one(client, user):
+    page = _page(client, user)
+    assert _set_privacy(client, user, page["id"], "followers").status_code == 200
+
+    renamed = client.patch(
+        f"/api/v1/pages/{page['id']}",
+        json={"about": "Still a roastery."},
+        headers=auth_headers(user["access_token"]),
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["privacy"] == "followers"
