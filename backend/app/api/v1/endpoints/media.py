@@ -88,21 +88,26 @@ def get_media(
     if media is None or media.deleted_at is not None:
         raise NotFoundError("Media not found")
 
-    # Deny by default. A file is exactly as visible as the narrowest thing it is attached
-    # to, and every attachment counts: one wide context must not carry a file past a narrow
-    # one, and deletion or expiry must never widen access, so a story that is gone still
-    # answers for its upload. Reading them all is what makes the answer independent of the
-    # order the rows come back in.
+    # Deny by default, but what a file is still part of vouches for it: it is readable when
+    # any live context lets this viewer in, so a post that is still up is not refused because
+    # an older story that used the same picture has expired. A context that is gone does not
+    # refuse anything either: it simply stops voting, because it no longer says who may see
+    # the file. If nothing live is left the file is refused outright - never handed back to
+    # its owner's profile, because deleting or expiring something must not widen access.
+    #
+    # An upload that was never attached to anything has no context to ask, so it keeps the
+    # only audience it ever had: its owner's profile.
     owner = db.get(User, media.owner_id)
 
-    contexts: list[tuple[bool, bool]] = []  # (may this viewer read it, must caches keep out)
+    live: list[tuple[bool, bool]] = []  # (may this viewer read it, must caches keep out)
+    attached = False
     if media.kind == MediaKind.ATTACHMENT:
         for link in db.query(PostMedia).filter(PostMedia.media_id == media.id).all():
+            attached = True
             post = db.get(Post, link.post_id)
-            if post is None:
-                contexts.append((False, True))
+            if post is None or post.content is None or post.content.deleted_at is not None:
                 continue
-            contexts.append(
+            live.append(
                 (
                     permissions.can_view_content(db, post.content, viewer),
                     # Cacheable by a shared cache only when an anonymous visitor could read it.
@@ -110,22 +115,30 @@ def get_media(
                 )
             )
     for reel in db.query(Reel).filter(Reel.media_id == media.id).all():
-        contexts.append(
+        attached = True
+        if reel.content is None or reel.content.deleted_at is not None:
+            continue
+        live.append(
             (
                 permissions.can_view_content(db, reel.content, viewer),
                 not permissions.can_view_content(db, reel.content, None),
             )
         )
-    # Every story, deleted or expired included: the answer it gives is the narrowest one, and
-    # a story that is gone keeps giving it rather than handing the file back to its owner.
-    # No story picture is ever handed to a shared cache: a story expires and can be deleted
-    # while a cached copy would live on, and a page's audience can change under it.
     for story in db.query(Story).filter(Story.media_id == media.id).all():
-        contexts.append((story_service.can_view_story(db, story, viewer), True))
+        attached = True
+        if story.deleted_at is not None or story.expires_at <= story_service.now():
+            continue
+        # A story that is still up never lets a shared cache hold the file: it expires, it
+        # can be deleted, and its audience can change under a cached copy.
+        live.append((story_service.can_view_story(db, story, viewer), True))
 
-    if contexts:
-        allowed = all(may_read for may_read, _ in contexts)
-        restricted = any(must_stay_private for _, must_stay_private in contexts)
+    if live:
+        allowed = any(may_read for may_read, _ in live)
+        restricted = any(must_stay_private for _, must_stay_private in live)
+    elif attached:
+        # Everything this file belonged to is gone. Nothing vouches for it any more.
+        allowed = False
+        restricted = True
     else:
         # An unattached upload follows its owner's profile, which is all it ever had.
         allowed = owner is not None and profile_service.can_view_profile(db, owner, viewer)

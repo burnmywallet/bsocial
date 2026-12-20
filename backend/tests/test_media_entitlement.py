@@ -205,11 +205,12 @@ def test_an_expired_story_picture_is_refused(client, user, second_user, db):
     _no_public_cache(anonymous)
 
 
-def test_a_file_attached_to_two_stories_answers_by_the_strictest_one(client, user, second_user):
-    """One upload, a public page's story and a followers page's story: the narrow one wins.
+def test_a_file_attached_to_two_live_stories_answers_by_the_widest_one(client, user, second_user):
+    """One upload, a public page's story and a followers page's story: the open one carries it.
 
-    Run twice, creating the two stories in opposite orders, so the answer cannot depend on
-    which row is read first.
+    A live story still stands for the file, so the file is readable wherever any live story
+    says it is. Run twice, creating the two stories in opposite orders, so the answer cannot
+    depend on which row is read first.
     """
     open_page = _page(client, user, name="Open Roasters")
     closed_page = _page(client, user, name="Closed Roasters")
@@ -228,12 +229,107 @@ def test_a_file_attached_to_two_stories_answers_by_the_strictest_one(client, use
         assert served.status_code == 200, order
         _no_public_cache(served)
 
-        # A follower of the open page only is refused, because the closed page's story says
-        # no: the wide context does not carry the file past the narrow one.
-        assert _media(client, media["id"], second_user).status_code == 404, order
-        # And a stranger is refused for the same reason, whichever row was read first.
-        assert _media(client, media["id"], stranger).status_code == 404, order
-        assert _media(client, media["id"]).status_code == 404, order
+        # The open page's story says yes, and a live story is enough, so the file is readable
+        # even though the other story is narrower. It still never reaches a shared cache.
+        for viewer in (second_user, stranger):
+            served = _media(client, media["id"], viewer)
+            assert served.status_code == 200, order
+            _no_public_cache(served)
+        assert _media(client, media["id"]).status_code == 200, order
 
     check("open-first")
     check("closed-first")
+
+
+# ------------------------------------------------------ only what is still up gets a vote
+def _post_with_media(client, account, media_id, visibility: str = "public") -> dict:
+    created = client.post(
+        "/api/v1/posts",
+        json={"body": "Fresh batch", "visibility": visibility, "media_ids": [media_id]},
+        headers=auth_headers(account["access_token"]),
+    )
+    assert created.status_code == 201, created.text
+    return created.json()
+
+
+def _delete_post(client, account, post_id) -> None:
+    removed = client.delete(f"/api/v1/posts/{post_id}", headers=auth_headers(account["access_token"]))
+    assert removed.status_code == 200, removed.text
+
+
+def _private_profile(client, account) -> None:
+    changed = client.patch(
+        "/api/v1/me/profile",
+        json={"visibility": "private"},
+        headers=auth_headers(account["access_token"]),
+    )
+    assert changed.status_code == 200, changed.text
+
+
+def test_a_live_post_carries_a_picture_a_deleted_story_used(client, user, second_user):
+    page = _page(client, user)
+    _set_privacy(client, user, page["id"], "followers")
+    media = _upload_picture(client, user)
+    story = _story_with_media(client, user, page["id"], media["id"])
+    _post_with_media(client, user, media["id"])
+    _delete_story(client, user, story["id"])
+
+    # The post is still up and public, so the picture is. The deleted story stops voting
+    # instead of refusing on behalf of something that still exists.
+    for account in (user, second_user, _stranger(client)):
+        assert _media(client, media["id"], account).status_code == 200
+    served = _media(client, media["id"])
+    assert served.status_code == 200
+    # Nothing live is a story any more, so the picture is as cacheable as the post.
+    assert "public" in served.headers["cache-control"]
+
+
+def test_an_expired_story_does_not_hold_a_picture_back_from_its_post(client, user, db):
+    import uuid
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import Story
+
+    page = _page(client, user)
+    _set_privacy(client, user, page["id"], "followers")
+    media = _upload_picture(client, user)
+    story = _story_with_media(client, user, page["id"], media["id"])
+    _post_with_media(client, user, media["id"])
+
+    row = db.get(Story, uuid.UUID(story["id"]))
+    row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db.commit()
+
+    assert _media(client, media["id"], _stranger(client)).status_code == 200
+    served = _media(client, media["id"])
+    assert served.status_code == 200
+    assert "public" in served.headers["cache-control"]
+
+
+def test_a_file_whose_every_item_is_gone_is_refused_to_everyone(client, user, second_user):
+    media = _upload_picture(client, user)
+    post = _post_with_media(client, user, media["id"])
+    assert _media(client, media["id"], _stranger(client)).status_code == 200
+    _delete_post(client, user, post["id"])
+
+    # Nothing live vouches for the file, so it is refused - to its owner too. Deleting the
+    # last thing it belonged to must not hand it back to the profile it was uploaded from.
+    for account in (user, second_user, _stranger(client)):
+        refused = _media(client, media["id"], account)
+        assert refused.status_code == 404, account["user"]["username"]
+        _no_public_cache(refused)
+    assert _media(client, media["id"]).status_code == 404
+
+
+def test_an_upload_nothing_uses_follows_its_owner_profile(client, user, second_user):
+    media = _upload_picture(client, user)
+
+    # A public profile: the file is readable, as it always was.
+    assert _media(client, media["id"], user).status_code == 200
+    assert _media(client, media["id"], second_user).status_code == 200
+
+    # A private one: the owner keeps it and everyone else loses it, signed in or not.
+    _private_profile(client, user)
+    assert _media(client, media["id"], user).status_code == 200
+    assert _media(client, media["id"], second_user).status_code == 404
+    assert _media(client, media["id"]).status_code == 404
