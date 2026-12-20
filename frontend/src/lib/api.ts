@@ -1,4 +1,5 @@
 import type {
+  Preferences,
   Activity,
   AdminAnalytics,
   AdminEmailSettings,
@@ -268,9 +269,9 @@ export const api = {
      * shape as `/me/settings`, which keeps the two in step while the backend moves
      * appearance fields onto their own route.
      */
-    preferences: () => rawRequest<Settings>('/me/preferences'),
-    updatePreferences: (input: Record<string, unknown>) =>
-      rawRequest<Settings>('/me/preferences', { method: 'PATCH', body: input }),
+    preferences: () => rawRequest<Preferences>('/me/preferences'),
+    updatePreferences: (input: Partial<Preferences>) =>
+      rawRequest<Preferences>('/me/preferences', { method: 'PATCH', body: input }),
     uploadAvatar: (file: File) => {
       const form = new FormData();
       form.append('file', file);

@@ -4,6 +4,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n, type Language } from '@/i18n';
 import { PLATFORMS, THEMES, useTheme, type PlatformChoice, type ThemeName } from '@/theme/ThemeProvider';
+import type { Preferences } from '@/lib/types';
 import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
@@ -17,7 +18,7 @@ const previews: Record<ThemeName, string> = {
 
 const platformIcons: Record<PlatformChoice, typeof Smartphone> = {
   auto: MonitorSmartphone,
-  android: Smartphone,
+  material: Smartphone,
   ios: TabletSmartphone,
 };
 
@@ -37,21 +38,43 @@ export function AppearanceSettingsPage() {
   const [saving, setSaving] = useState(false);
 
   const save = async (
-    patch: Record<string, unknown>,
+    patch: Partial<Preferences>,
     rollback: () => void,
   ) => {
     if (!user) return;
     const previousUser = user;
     setSaving(true);
     try {
-      // The endpoint owns appearance once the backend serves it; until then the
-      // settings route carries the same fields, so either way the account holds it.
-      const settings = await api.me.updatePreferences(patch).catch(async (error) => {
-        if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
-          return api.me.updateSettings(patch);
-        }
-        throw error;
+      // The account owns appearance: the endpoint answers with the whole preference
+      // set, and the session's copy of it is replaced with that answer.
+      const preferences = await api.me.updatePreferences(patch);
+      setUser({
+        ...previousUser,
+        settings: {
+          ...previousUser.settings,
+          theme: preferences.color_theme,
+          language: preferences.language,
+          platform_theme: preferences.platform_theme,
+          density: preferences.density,
+        },
       });
+    } catch (error) {
+      rollback();
+      setUser(previousUser);
+      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Motion is a settings field rather than an appearance preference, so it keeps
+  // its own write; the rollback is the same.
+  const saveMotion = async (value: boolean, rollback: () => void) => {
+    if (!user) return;
+    const previousUser = user;
+    setSaving(true);
+    try {
+      const settings = await api.me.updateSettings({ reduced_motion: value });
       setUser({ ...previousUser, settings });
     } catch (error) {
       rollback();
@@ -65,13 +88,13 @@ export function AppearanceSettingsPage() {
   const chooseTheme = (name: ThemeName) => {
     const before = theme;
     setTheme(name);
-    void save({ theme: name }, () => setTheme(before));
+    void save({ color_theme: name }, () => setTheme(before));
   };
 
   const choosePlatform = (choice: PlatformChoice) => {
     const before = platform;
     setPlatform(choice);
-    void save({ platform: choice }, () => setPlatform(before));
+    void save({ platform_theme: choice }, () => setPlatform(before));
   };
 
   const chooseLanguage = (next: Language) => {
@@ -168,7 +191,7 @@ export function AppearanceSettingsPage() {
           onChange={(value) => {
             const before = reducedMotion;
             setReducedMotion(value);
-            void save({ reduced_motion: value }, () => setReducedMotion(before));
+            void saveMotion(value, () => setReducedMotion(before));
           }}
         />
       </section>

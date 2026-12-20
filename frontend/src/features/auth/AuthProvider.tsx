@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!next) return;
       setTheme(next.settings.theme);
       setLang(next.settings.language);
-      setPlatform(next.settings.platform ?? 'auto');
+      setPlatform(next.settings.platform_theme ?? 'auto');
       setReducedMotion(next.settings.reduced_motion ?? false);
     },
     [setTheme, setLang, setPlatform, setReducedMotion],

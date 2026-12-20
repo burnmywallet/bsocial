@@ -4,7 +4,7 @@ export const THEMES = ['bsocial-dark', 'bsocial-light', 'midnight', 'ember'] as 
 export type ThemeName = (typeof THEMES)[number];
 
 /** The two platform skins, and the choice to follow the device. */
-export const PLATFORMS = ['auto', 'android', 'ios'] as const;
+export const PLATFORMS = ['auto', 'material', 'ios'] as const;
 export type PlatformChoice = (typeof PLATFORMS)[number];
 export type Platform = Exclude<PlatformChoice, 'auto'>;
 
@@ -29,11 +29,11 @@ const ThemeContext = createContext<ThemeValue | null>(null);
  * which is also the right default for a desktop browser.
  */
 export function detectPlatform(): Platform {
-  if (typeof navigator === 'undefined') return 'android';
+  if (typeof navigator === 'undefined') return 'material';
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
   if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return 'ios';
-  return 'android';
+  return 'material';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

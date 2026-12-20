@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { useReelCommands } from '@/features/menus/entityMenus';
 import { Link } from 'react-router-dom';
 import {
   ChevronUp,
@@ -203,6 +205,11 @@ function ReelCard({
   const { t, formatDateTime } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const contextMenu = useContextMenu();
+  const commands = useReelCommands(reel, { muted, onToggleMuted: onToggleMute, onRemoved: onDeleted });
+  const press = useLongPress(({ x, y }) =>
+    contextMenu.open({ groups: commands, x, y, title: reel.caption ?? reel.author.display_name }),
+  );
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [body, setBody] = useState('');
@@ -299,6 +306,7 @@ function ReelCard({
 
   return (
     <article
+      {...press}
       className="reel-stage relative snap-start overflow-hidden rounded-2xl border shadow-xl"
       style={{ height: height ?? undefined }}
     >

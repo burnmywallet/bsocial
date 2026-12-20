@@ -6,7 +6,7 @@
    carry a platform rule of its own - this is the only place a platform decides a
    size, a radius, an elevation or a motion curve.
 
-   android = Material 3: a taller bar with a leading title, a pill behind the
+   material = Material 3: a taller bar with a leading title, a pill behind the
              active tab, tonal surfaces and 20px corners on buttons.
    ios     = a 44px centred title, a 49px tab bar with plain icons, hairline
              borders instead of elevation, 10-12px corners and a springy sheet.
@@ -14,7 +14,7 @@
 
 @layer components {
   /* ------------------------------------------------------------- android */
-  [data-platform='android'] {
+  [data-platform='material'] {
     --app-bar-h: 64px;
     --tab-bar-h: 76px;
     --radius-sm: 8px;
@@ -24,11 +24,11 @@
     --ease-sheet: cubic-bezier(0.2, 0, 0, 1);
   }
 
-  [data-platform='android'] .app-bar {
+  [data-platform='material'] .app-bar {
     padding-inline: var(--space-3);
   }
 
-  [data-platform='android'] .app-bar-title {
+  [data-platform='material'] .app-bar-title {
     /* Material puts the title at the start, next to the back arrow. */
     text-align: start;
     font-size: 20px;
@@ -36,49 +36,49 @@
     letter-spacing: 0;
   }
 
-  [data-platform='android'] .tab-bar {
+  [data-platform='material'] .tab-bar {
     padding-top: 8px;
   }
 
-  [data-platform='android'] .tab-item {
+  [data-platform='material'] .tab-item {
     font-size: 12px;
     font-weight: 500;
     gap: 4px;
   }
 
-  [data-platform='android'] .tab-item .tab-icon {
+  [data-platform='material'] .tab-item .tab-icon {
     width: 64px;
     height: 32px;
   }
 
-  [data-platform='android'] .tab-item[aria-current='page'] .tab-icon,
-  [data-platform='android'] .tab-item[data-active='true'] .tab-icon {
+  [data-platform='material'] .tab-item[aria-current='page'] .tab-icon,
+  [data-platform='material'] .tab-item[data-active='true'] .tab-icon {
     background: color-mix(in oklab, var(--primary) 26%, transparent);
   }
 
-  [data-platform='android'] .btn {
+  [data-platform='material'] .btn {
     border-radius: 20px;
   }
 
-  [data-platform='android'] .card,
-  [data-platform='android'] .card-clickable {
+  [data-platform='material'] .card,
+  [data-platform='material'] .card-clickable {
     border-color: transparent;
     box-shadow: var(--elev-1);
   }
 
-  [data-platform='android'] .sheet {
+  [data-platform='material'] .sheet {
     border-top-left-radius: 28px;
     border-top-right-radius: 28px;
   }
 
-  [data-platform='android'] .input {
+  [data-platform='material'] .input {
     border-radius: 4px 4px 0 0;
     background: var(--surface-2);
     border-bottom: 1px solid var(--muted);
   }
 
   /* A Material switch is wider and squarer than an iOS one. */
-  [data-platform='android'] .switch-track {
+  [data-platform='material'] .switch-track {
     --switch-w: 52px;
     --switch-h: 32px;
     --switch-thumb: 24px;
@@ -175,7 +175,7 @@
   /* The wide screen keeps its own proportions on both skins: the bars are phone
      chrome, and a 1280px window is not a phone. */
   @media (min-width: 1024px) {
-    [data-platform='android'] .app-bar-title,
+    [data-platform='material'] .app-bar-title,
     [data-platform='ios'] .app-bar-title {
       text-align: start;
     }

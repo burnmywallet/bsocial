@@ -31,15 +31,26 @@ export function ReportDialog({
   targetId,
   label,
   asMenuItem = false,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   targetType: ReportTarget;
   targetId: string;
   label: string;
   asMenuItem?: boolean;
+  /** Controlled mode: the dialog is opened by a menu instead of by its own button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
+  const controlled = controlledOpen !== undefined;
   const { t } = useI18n();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlled ? Boolean(controlledOpen) : uncontrolledOpen;
+  const setOpen = (value: boolean) => {
+    if (!controlled) setUncontrolledOpen(value);
+    onOpenChange?.(value);
+  };
   const [reason, setReason] = useState<ReportReason>('spam');
   const [details, setDetails] = useState('');
 
@@ -55,6 +66,7 @@ export function ReportDialog({
 
   return (
     <>
+      {controlled ? null : (
       <button
         type="button"
         role={asMenuItem ? 'menuitem' : undefined}
@@ -68,6 +80,7 @@ export function ReportDialog({
       >
         <Flag className={asMenuItem ? 'h-4 w-4' : 'inline h-3.5 w-3.5 align-[-2px]'} /> {t('reports.report')}
       </button>
+      )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={t('reports.title')}>
         <form

@@ -1,6 +1,8 @@
 import { Lock } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { ClickableCard } from '@/components/ui/ClickableCard';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { useUserCommands } from '@/features/menus/entityMenus';
 import { Button } from '@/components/ui/Button';
 import type { UserCard } from '@/lib/types';
 import { useI18n } from '@/i18n';
@@ -15,7 +17,15 @@ interface UserRowProps {
 
 export function UserRow({ user, onFollow, onUnfollow, busy, isSelf }: UserRowProps) {
   const { t } = useI18n();
+  const contextMenu = useContextMenu();
+  const commands = useUserCommands(user, {
+    onFollow: () => onFollow?.(user.username),
+    onUnfollow: () => onUnfollow?.(user.username),
+  });
+  const press = useLongPress(({ x, y }) => contextMenu.open({ groups: commands, x, y, title: user.display_name }));
+
   return (
+    <div {...press}>
     <ClickableCard to={`/u/${user.username}`} label={user.display_name} as="div" className="rounded-xl">
       <div className="flex items-center gap-3 px-2 py-3">
       <span className="shrink-0">
@@ -41,5 +51,6 @@ export function UserRow({ user, onFollow, onUnfollow, busy, isSelf }: UserRowPro
         )}
       </div>
     </ClickableCard>
+    </div>
   );
 }
