@@ -1,18 +1,17 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-// The home header is one card: a cover, an avatar that sits on the cover's lower edge,
-// the greeting and the two account links, then the counters. Three things can go wrong
-// there without any text looking broken in a snapshot:
+// The home header is a compact identity row: the avatar, the name over the handle, and the
+// way into settings, with the three counters in their own row underneath. Three things can
+// go wrong there without any text looking broken in a snapshot:
 //
-//   * the avatar drifts - it is pulled up with a negative margin, so if the row aligns it
-//     to the greeting instead of to the cover, its overlap changes with the length of the
-//     display name and with the width of the window;
-//   * the cover is translucent, which lifts it into its own paint layer, so an avatar that
-//     is not positioned paints *behind* it and bleeds through the gradient;
-//   * a long display name runs past the card and is clipped by its rounded corner.
+//   * the greeting runs under the button beside it when the name is long, because the row
+//     is a flex row and nothing stops the text from taking the whole width;
+//   * the name escapes the header and is cut by the screen edge instead of ending in an
+//     ellipsis;
+//   * a long name, or a narrow window, pushes the page sideways.
 //
-// These are measured rather than eyeballed: geometry for the drift and the collisions, and
-// a hit test for the paint order.
+// These are measured rather than eyeballed: geometry for the collisions and the containment,
+// and a check for the page's own scroll width.
 
 const PASSWORD = 'Str0ngPassw0rd!';
 
@@ -42,7 +41,7 @@ async function signIn(page: Page, account: Account) {
   await page.locator('input[type="password"]').fill(PASSWORD);
   await page.locator('button[type="submit"]').first().click();
   await page.waitForURL('**/home', { timeout: 30_000 });
-  await expect(page.locator('main header.card')).toBeVisible();
+  await expect(page.locator('main header')).toBeVisible();
 }
 
 // The language of a signed-in account is a saved preference: the session applies it on
@@ -64,46 +63,36 @@ async function measure(page: Page) {
       const r = el.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height, top: r.top, right: r.right, bottom: r.bottom, left: r.left };
     };
-    const header = document.querySelector('main header.card')!;
-    const cover = header.querySelector(':scope > div:first-child');
-    const avatar = header.querySelector('.rounded-full');
-    const name = header.querySelector('h1');
-    const handle = header.querySelector('.handle');
-    const counters = header.querySelector(':scope > div:last-child');
-    const actions = header.querySelector(':scope > div:nth-child(2) > div:last-child');
+    const header = document.querySelector('main header');
+    const avatar = header?.querySelector('.rounded-full') ?? null;
+    const name = header?.querySelector('h1') ?? null;
+    const handle = header?.querySelector('.handle') ?? null;
+    const actions = header?.querySelector(':scope > a:last-child') ?? null;
+    const counters = document.querySelector('main header + div');
     const overlaps = (a: Box | null, b: Box | null) =>
       Boolean(a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
-    const a = box(avatar);
-    // Is the avatar painted on top of the cover? The cover is translucent, so this is a
-    // paint-order question, not a layout one, and only a hit test answers it.
-    const probe = a
-      ? document
-          .elementFromPoint(a.left + a.width / 2, a.top + Math.min(8, a.height / 4))
-          ?.closest('.rounded-full')
-      : null;
+    const h = box(header);
+    const n = box(name);
     return {
-      header: box(header),
-      cover: box(cover),
-      avatar: a,
-      name: box(name),
+      header: h,
+      avatar: box(avatar),
+      name: n,
       handle: box(handle),
       counters: box(counters),
-      avatarPaintedOnCover: probe === avatar,
-      avatarHitsName: overlaps(a, box(name)),
-      avatarHitsHandle: overlaps(a, box(handle)),
-      avatarHitsCounters: overlaps(a, box(counters)),
-      nameHitsActions: overlaps(box(name), box(actions)),
-      nameClipped: name ? name.scrollWidth > name.clientWidth + 1 : null,
-      nameInsideCard: box(name) && box(header) ? box(name)!.right <= box(header)!.right - 16 : null,
+      counterLinks: counters ? counters.querySelectorAll('a').length : 0,
+      avatarHitsName: overlaps(box(avatar), n),
+      avatarHitsHandle: overlaps(box(avatar), box(handle)),
+      nameHitsActions: overlaps(n, box(actions)),
+      handleHitsActions: overlaps(box(handle), box(actions)),
+      // A truncated name ends inside the header; an escaping one does not.
+      nameInsideHeader: Boolean(h && n && n.left >= h.left - 0.5 && n.right <= h.right + 0.5),
+      nameIsOneLine: Boolean(name && name.getBoundingClientRect().height < 2.2 * parseFloat(getComputedStyle(name).lineHeight || '0')),
       pageScrollsSideways: document.documentElement.scrollWidth > window.innerWidth,
     };
   });
 }
 
-const OVERLAP = 28; // how far the avatar hangs over the cover, in px
-
-// 1024 is the width where the sidebar appears: the two columns are at their tightest
-// there, which is where a fraction track used to push the page sideways.
+// 1024 is the width where the sidebar appears: the columns are at their tightest there.
 for (const viewport of [{ width: 1280, height: 900 }, { width: 1024, height: 900 }, { width: 390, height: 844 }]) {
   for (const lang of ['en', 'ar'] as const) {
     test(`the home header holds together at ${viewport.width}px (${lang})`, async ({ page, request }) => {
@@ -115,39 +104,30 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 1024, height: 900
       await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
       const m = await measure(page);
-      expect(m.cover && m.avatar).toBeTruthy();
-
-      // The avatar sits on the cover's lower edge by the same amount at every width and in
-      // both languages, instead of following the height of the greeting beside it.
-      const overlap = m.cover!.bottom - m.avatar!.top;
-      expect(overlap).toBeGreaterThan(OVERLAP - 1);
-      expect(overlap).toBeLessThan(OVERLAP + 1);
-      expect(m.avatarPaintedOnCover).toBe(true);
+      expect(m.header && m.avatar && m.name && m.counters).toBeTruthy();
+      expect(m.counterLinks).toBe(3);
 
       expect(m.avatarHitsName).toBe(false);
       expect(m.avatarHitsHandle).toBe(false);
-      expect(m.avatarHitsCounters).toBe(false);
       expect(m.nameHitsActions).toBe(false);
-      expect(m.nameClipped).toBe(false);
-      expect(m.nameInsideCard).toBe(true);
+      expect(m.handleHitsActions).toBe(false);
+      expect(m.nameInsideHeader).toBe(true);
+      expect(m.nameIsOneLine).toBe(true);
       expect(m.pageScrollsSideways).toBe(false);
     });
   }
 }
 
-test('a long display name wraps inside the header instead of being clipped', async ({ page, request }) => {
+test('a long display name is cut with an ellipsis instead of pushing the row apart', async ({ page, request }) => {
   const account = newAccount('Abdelrahman Mohamed El-Sayed Ibrahim');
   await register(request, account);
   await page.setViewportSize({ width: 320, height: 700 });
   await signIn(page, account);
 
   const m = await measure(page);
-  // The avatar stays anchored even though the greeting beside it now wraps.
-  expect(m.cover!.bottom - m.avatar!.top).toBeGreaterThan(OVERLAP - 1);
-  expect(m.cover!.bottom - m.avatar!.top).toBeLessThan(OVERLAP + 1);
-  expect(m.avatarPaintedOnCover).toBe(true);
-  expect(m.nameClipped).toBe(false);
-  expect(m.nameInsideCard).toBe(true);
-  expect(m.avatarHitsName).toBe(false);
+  expect(m.nameInsideHeader).toBe(true);
+  expect(m.nameIsOneLine).toBe(true);
+  expect(m.nameHitsActions).toBe(false);
+  expect(m.handleHitsActions).toBe(false);
   expect(m.pageScrollsSideways).toBe(false);
 });
