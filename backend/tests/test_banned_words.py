@@ -6,7 +6,7 @@ import uuid
 
 from app.models import AuditLog, User
 from app.services import moderation_text
-from tests.conftest import auth_headers, register_user
+from tests.conftest import auth_headers
 
 
 def _owner(db, account) -> None:
@@ -160,3 +160,58 @@ def test_every_change_is_in_the_audit_log(client, user, db):
 
     actions = {row.action for row in db.query(AuditLog).filter(AuditLog.actor_id == uuid.UUID(user["user"]["id"]))}
     assert {"admin.word.add", "admin.word.bulk", "admin.word.remove"} <= actions
+
+
+# ------------------------------------------------------------------ the surfaces it guards
+def _blocked_owner(client, db, user):
+    _owner(db, user)
+    _add(client, user, "forbidden", action="block", language="en")
+    return user
+
+
+def test_a_blocked_word_refuses_a_post_with_a_clear_message(client, user, db):
+    _blocked_owner(client, db, user)
+
+    refused = client.post(
+        "/api/v1/posts", json={"body": "this has a forbidden word"}, headers=auth_headers(user["access_token"])
+    )
+    assert refused.status_code == 422
+    assert "not allowed" in refused.text
+
+    clean = client.post(
+        "/api/v1/posts", json={"body": "this is fine"}, headers=auth_headers(user["access_token"])
+    )
+    assert clean.status_code == 201, clean.text
+
+
+def test_a_blocked_word_refuses_a_comment(client, user, second_user, db):
+    _blocked_owner(client, db, user)
+    post = client.post(
+        "/api/v1/posts", json={"body": "a clean post"}, headers=auth_headers(second_user["access_token"])
+    ).json()
+
+    refused = client.post(
+        f"/api/v1/posts/{post['id']}/comments",
+        json={"body": "forbidden words here"},
+        headers=auth_headers(user["access_token"]),
+    )
+    assert refused.status_code == 422
+
+    allowed = client.post(
+        f"/api/v1/posts/{post['id']}/comments",
+        json={"body": "a polite reply"},
+        headers=auth_headers(user["access_token"]),
+    )
+    assert allowed.status_code == 201, allowed.text
+
+
+def test_a_warn_rule_allows_the_post_and_leaves_a_trace(client, user, db):
+    _owner(db, user)
+    _add(client, user, "mild", action="warn", language="en")
+
+    allowed = client.post(
+        "/api/v1/posts", json={"body": "a mild word"}, headers=auth_headers(user["access_token"])
+    )
+    assert allowed.status_code == 201, allowed.text
+    actions = {row.action for row in db.query(AuditLog).filter(AuditLog.actor_id == uuid.UUID(user["user"]["id"]))}
+    assert "content.word.flagged" in actions

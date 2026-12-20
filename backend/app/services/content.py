@@ -65,9 +65,32 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
 
 
 # ----------------------------------------------------------------------------- posts
+def _word_filter(db: Session, author: User, text: str) -> None:
+    """Refuse what the owner blocked, and note what needs a look.
+
+    The list is empty until the owner fills it, so this costs one query on a write and
+    changes nothing for anybody until a rule exists.
+    """
+    from app.services import banned_words as word_service
+
+    match = word_service.check(db, text)
+    if match is None:
+        return
+    if match.action == "block":
+        raise ValidationError("This text contains a word that is not allowed here")
+    audit.record(
+        db,
+        action="content.word.flagged",
+        actor_id=author.id,
+        target_type="text",
+        metadata={"word": match.word, "action": match.action, "found": match.found},
+    )
+
+
 def create_post(db: Session, author: User, payload: PostCreate) -> Post:
     container = permissions.user_container(db, author)
     permissions.require(db, author, permissions.Capability.CREATE, container=container)
+    _word_filter(db, author, payload.body)
 
     media_rows: list[MediaFile] = []
     for media_id in payload.media_ids:
@@ -296,6 +319,7 @@ def add_content_comment(db: Session, user: User, content: Content, body: str, pa
                         *, target_type: str, target_id: uuid.UUID) -> Comment:
     """Add a comment to any content row (a post or a reel)."""
     _enforce_comment_policy(db, user, content)
+    _word_filter(db, user, body)
     permissions.require(db, user, permissions.Capability.COMMENT, content=content)
     if parent_id is not None:
         parent = db.get(Comment, parent_id)
