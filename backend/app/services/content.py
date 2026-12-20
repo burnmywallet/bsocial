@@ -25,6 +25,7 @@ from app.models import (
     Post,
     PostMedia,
     Reaction,
+    Repost,
     SavedPost,
     User,
 )
@@ -492,7 +493,19 @@ def _sources(db: Session, viewer: User | None, posts: list[Post]) -> dict[uuid.U
     return out
 
 
-def serialize_posts(db: Session, viewer: User | None, posts: list[Post]) -> list[PostOut]:
+def serialize_posts(
+    db: Session,
+    viewer: User | None,
+    posts: list[Post],
+    *,
+    reposts: dict[uuid.UUID, Repost] | None = None,
+    reposter: User | None = None,
+) -> list[PostOut]:
+    """Turn posts into what the client reads.
+
+    `reposts` and `reposter` are for a profile timeline: they mark which entries are on the
+    profile because the profile's owner carried them, and who that owner is.
+    """
     if not posts:
         return []
     sources = _sources(db, viewer, posts)
@@ -535,7 +548,14 @@ def serialize_posts(db: Session, viewer: User | None, posts: list[Post]) -> list
 
     ctx = permissions.ViewerContext(db, viewer, [post.content for post in posts])
     authors = {post.content.author_id: ctx.author(post.content.author_id) for post in posts}
-    cards = profile_service.cards_for(db, viewer, [author for author in authors.values() if author is not None])
+    card_people = [author for author in authors.values() if author is not None]
+    if reposter is not None:
+        card_people.append(reposter)
+    cards = profile_service.cards_for(db, viewer, card_people)
+    from app.services import reposts as repost_service
+
+    repost_counts = repost_service.counts(db, [post.id for post in posts])
+    my_reposts = repost_service.mine(db, viewer, [post.id for post in posts])
 
     out: list[PostOut] = []
     for post in posts:
@@ -566,6 +586,10 @@ def serialize_posts(db: Session, viewer: User | None, posts: list[Post]) -> list
                 can_delete=permissions.can(
                     db, viewer, permissions.Capability.DELETE, content=content, ctx=ctx
                 ),
+                repost_count=repost_counts.get(post.id, 0),
+                reposted=post.id in my_reposts,
+                reposted_by=cards.get(reposter.id) if reposter is not None and (reposts or {}).get(post.id) else None,
+                reposted_at=(reposts or {}).get(post.id).created_at if (reposts or {}).get(post.id) else None,
             )
         )
     return out
@@ -607,6 +631,16 @@ def serialize_comments(db: Session, viewer: User | None, comments: list[Comment]
             )
         )
     return out
+
+
+def profile_timeline(db: Session, author: User, viewer: User | None, *, limit: int = 20) -> list[PostOut]:
+    """A profile's timeline: what this person wrote and what they carried, newest first."""
+    from app.services import reposts as repost_service
+
+    entries = repost_service.timeline(db, author, viewer, limit=limit)
+    posts = [post for post, _ in entries]
+    reposts = {post.id: row for post, row in entries if row is not None}
+    return serialize_posts(db, viewer, posts, reposts=reposts, reposter=author)
 
 
 def posts_by_author(db: Session, author: User, viewer: User | None, *, limit: int = 20) -> list[Post]:

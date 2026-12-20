@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Bookmark, Globe2, Lock, MessageCircle, Users } from 'lucide-react';
+import { Bookmark, Globe2, Lock, MessageCircle, Repeat2, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -140,6 +140,21 @@ export function PostCard({
     onError: () => toast.push(t('feed.genericError'), 'error'),
   });
 
+  const [repostCount, setRepostCount] = useState(post.repost_count ?? 0);
+  const [reposted, setReposted] = useState(post.reposted ?? false);
+
+  // One control for both directions: carrying a post and taking it back are the same
+  // decision about the same post.
+  const toggleRepost = useMutation({
+    mutationFn: () => (reposted ? api.content.unrepost(post.id) : api.content.repost(post.id)),
+    onSuccess: (summary) => {
+      setRepostCount(summary.repost_count);
+      setReposted(summary.reposted);
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
+    },
+    onError: () => toast.push(t('feed.genericError'), 'error'),
+  });
+
   const toggleSave = useMutation({
     mutationFn: () => (saved ? api.content.unsave(post.id) : api.content.save(post.id)),
     onSuccess: () => {
@@ -155,6 +170,12 @@ export function PostCard({
 
   return (
     <article className="card card-interactive p-4">
+      {post.reposted_by ? (
+        <p className="mb-2 flex items-center gap-1.5 text-meta text-muted">
+          <Repeat2 className="h-3.5 w-3.5" aria-hidden />
+          <span>{t('feed.repostedBy', { name: post.reposted_by.display_name })}</span>
+        </p>
+      ) : null}
       <header className="flex items-start gap-3">
         <Link to={`/u/${post.author.username}`}>
           <Avatar src={post.author.avatar_url} name={post.author.display_name} />
@@ -243,6 +264,17 @@ export function PostCard({
         <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setOpenComments((open) => !open)}>
           <MessageCircle className="h-4 w-4" />
           {post.comment_count > 0 ? post.comment_count : t('feed.comment')}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={cn('gap-1.5', reposted && 'text-[color:var(--primary-text)]')}
+          onClick={() => toggleRepost.mutate()}
+          aria-pressed={reposted}
+          aria-label={reposted ? t('feed.repostRemove') : t('feed.repost')}
+        >
+          <Repeat2 className={cn('h-4 w-4', reposted && 'stroke-[2.5]')} />
+          {repostCount > 0 ? repostCount : t('feed.repost')}
         </Button>
         <Button
           size="sm"

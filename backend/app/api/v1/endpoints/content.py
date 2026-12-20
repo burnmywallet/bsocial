@@ -24,6 +24,8 @@ from app.schemas.content import (
 )
 from app.services import auth as auth_service
 from app.services import content as content_service
+from app.services import permissions
+from app.services import reposts as repost_service
 
 router = APIRouter(tags=["content"])
 
@@ -86,10 +88,8 @@ def user_posts(
     author = auth_service.get_user_by_username(db, username)
     if author is None:
         raise NotFoundError("Account not found")
-    posts = content_service.posts_by_author(db, author, viewer, limit=limit)
-    return FeedPage(
-        items=content_service.serialize_posts(db, viewer, posts), next_cursor=None, scope="author"
-    )
+    # One list, not two: what they wrote and what they carried, in the order each arrived.
+    return FeedPage(items=content_service.profile_timeline(db, author, viewer, limit=limit), next_cursor=None, scope="author")
 
 
 # ------------------------------------------------------------------------ reactions
@@ -113,6 +113,23 @@ def unreact_to_post(post_id: uuid.UUID, db: DbSession, user: CurrentUser) -> Rea
 
 
 # ------------------------------------------------------------------------- comments
+@router.post("/posts/{post_id}/repost", response_model=PostOut, status_code=status.HTTP_201_CREATED)
+def repost(post_id: uuid.UUID, db: DbSession, user: CurrentUser) -> PostOut:
+    """Put this post on my profile. Reposting twice is the same as reposting once."""
+    post = content_service.get_post(db, post_id, user)
+    permissions.require(db, user, permissions.Capability.VIEW, content=post.content)
+    repost_service.add(db, user, post)
+    return content_service.serialize_posts(db, user, [post])[0]
+
+
+@router.delete("/posts/{post_id}/repost", response_model=PostOut)
+def unrepost(post_id: uuid.UUID, db: DbSession, user: CurrentUser) -> PostOut:
+    """Take the post off my profile. The original is untouched."""
+    post = content_service.get_post(db, post_id, user)
+    repost_service.remove(db, user, post)
+    return content_service.serialize_posts(db, user, [post])[0]
+
+
 @router.get("/posts/{post_id}/comments", response_model=CommentPage)
 def list_comments(
     post_id: uuid.UUID,

@@ -11,6 +11,7 @@ from app.models.content import (
     Post,
     PostMedia,
     Reaction,
+    Repost,
     SavedPost,
 )
 from app.models.groups import Group, GroupInvite, GroupJoinRequest
@@ -44,6 +45,7 @@ __all__ = [
     "Report",
     "PostMedia",
     "Reaction",
+    "Repost",
     "SavedPost",
     "Block",
     "EmailOutbox",
