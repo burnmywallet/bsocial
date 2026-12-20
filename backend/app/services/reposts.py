@@ -77,7 +77,9 @@ def timeline(db: Session, author: User, viewer: User | None, *, limit: int = 20)
     """What this profile holds, newest first: what they wrote and what they carried.
 
     One list, ordered by when each item arrived: a post by the day it was written, a repost
-    by the day it was carried. A repost whose original is gone is not in the list at all.
+    by the day it was carried. A repost whose original was deleted stays in the list as a
+    tombstone: the person put something on their profile, and that it is gone is part of the
+    timeline, not a hole in it.
     """
     # A person's timeline is their personal container: a group's post belongs to the group
     # and must not turn up on the author's profile, written or carried.
@@ -93,16 +95,15 @@ def timeline(db: Session, author: User, viewer: User | None, *, limit: int = 20)
         .order_by(Content.created_at.desc())
         .limit(limit * 4)
     ).all()
+    # Deleted originals are read too, so they can be shown as tombstones. The filter that
+    # keeps them out is gone from the query on purpose: the row is needed, not its content,
+    # and the container join still keeps a group's post off the profile.
     carried = db.execute(
         select(Post, Repost)
         .join(Repost, Repost.post_id == Post.id)
         .join(Content, Content.id == Post.content_id)
         .join(ContentContainer, ContentContainer.id == Content.container_id)
-        .where(
-            Repost.user_id == author.id,
-            Content.deleted_at.is_(None),
-            ContentContainer.kind == ContainerKind.USER,
-        )
+        .where(Repost.user_id == author.id, ContentContainer.kind == ContainerKind.USER)
         .order_by(Repost.created_at.desc())
         .limit(limit * 4)
     ).all()
@@ -119,9 +120,14 @@ def timeline(db: Session, author: User, viewer: User | None, *, limit: int = 20)
 
     out: list[tuple[Post, Repost | None]] = []
     for _, post, repost in merged:
-        if not permissions.can_view_content(db, post.content, viewer):
-            continue
-        out.append((post, repost))
+        if post.content.deleted_at is not None:
+            # Gone, but the person carried it while it was there: keep the place, drop the
+            # content. Only a repost can reach this branch; a deleted post of your own is
+            # not in `written` at all.
+            if repost is not None:
+                out.append((post, repost))
+        elif permissions.can_view_content(db, post.content, viewer):
+            out.append((post, repost))
         if len(out) >= limit:
             break
     return out

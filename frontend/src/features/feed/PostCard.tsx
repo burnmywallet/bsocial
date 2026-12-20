@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Bookmark, Globe2, Lock, MessageCircle, Repeat2, Users } from 'lucide-react';
+import { Bookmark, Globe2, Lock, MessageCircle, Repeat2, Trash2, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -150,7 +150,7 @@ export function PostCard({
     onSuccess: (summary) => {
       setRepostCount(summary.repost_count);
       setReposted(summary.reposted);
-      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
+      void queryClient.invalidateQueries({ queryKey: ['user-posts'] });
     },
     onError: () => toast.push(t('feed.genericError'), 'error'),
   });
@@ -167,6 +167,37 @@ export function PostCard({
 
 
   const VisibilityIcon = visibilityIcon[post.visibility];
+
+  // A repost whose original was deleted keeps its place on the profile and nothing else:
+  // no text, no media, and nothing to react to. Only the way to clear it stays.
+  if (post.deleted) {
+    return (
+      <article className="card p-4">
+        {post.reposted_by ? (
+          <p className="mb-2 flex items-center gap-1.5 text-meta text-muted">
+            <Repeat2 className="h-3.5 w-3.5" aria-hidden />
+            <span>{t('feed.repostedBy', { name: post.reposted_by.display_name })}</span>
+          </p>
+        ) : null}
+        <div className="mt-1 flex items-center gap-2 rounded-xl border border-dashed p-4 text-sm text-muted">
+          <Trash2 className="h-4 w-4 shrink-0" aria-hidden />
+          <span>{t('feed.contentRemoved')}</span>
+        </div>
+        <footer className="mt-3 flex items-center gap-1 border-t pt-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="gap-1.5"
+            onClick={() => toggleRepost.mutate()}
+            aria-label={t('feed.repostRemove')}
+          >
+            <Repeat2 className="h-4 w-4" />
+            {t('feed.repostRemove')}
+          </Button>
+        </footer>
+      </article>
+    );
+  }
 
   return (
     <article className="card card-interactive p-4">
