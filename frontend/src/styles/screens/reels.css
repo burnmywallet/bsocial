@@ -4,6 +4,19 @@
      thumbnail, used to sit on flat black and read as a broken player. The stage
      carries the brand's own dark gradient instead, so the frame looks like a
      video waiting to start. */
+  /* A phone shows one clip edge to edge, the way a shorts feed does: the screen's
+     gutter is given back to the video and the corners belong to the phone. A wide
+     window keeps a centred vertical column instead of stretching a phone video
+     across the page. */
+  @media (max-width: 1023px) {
+    .reel-feed {
+      margin-inline: calc(var(--gutter) * -1);
+      width: auto;
+      max-width: none;
+      border-radius: 0;
+    }
+  }
+
   .reel-stage {
     background:
       radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),

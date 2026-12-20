@@ -177,14 +177,20 @@ function MenuLayer({ request, onClose }: { request: MenuRequest; onClose: () => 
 
   return createPortal(
     <div className="fixed inset-0 z-[70]">
-      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 cursor-default" onClick={onClose} />
+      <button
+        type="button"
+        aria-label="Close"
+        tabIndex={-1}
+        className={cn('absolute inset-0 cursor-default', coarse && 'sheet-scrim')}
+        onClick={onClose}
+      />
       {coarse ? (
         <div className="sheet absolute inset-x-0 bottom-0 pb-[calc(var(--safe-bottom)+12px)]" role="menu">
           <div className="sheet-grabber" />
           {request.title ? (
             <p className="truncate px-4 pb-1 pt-2 text-title-sm font-semibold">{request.title}</p>
           ) : null}
-          <div ref={panelRef} tabIndex={-1} className="max-h-[70vh] overflow-y-auto px-2 pb-2">
+          <div ref={panelRef} tabIndex={-1} className="max-h-[70vh] overflow-y-auto px-2 pb-2 outline-none">
             {body}
           </div>
         </div>
@@ -194,7 +200,7 @@ function MenuLayer({ request, onClose }: { request: MenuRequest; onClose: () => 
           tabIndex={-1}
           role="menu"
           style={style}
-          className="absolute max-h-[70vh] overflow-y-auto rounded-2xl border bg-surface p-1 shadow-raised"
+          className="absolute max-h-[70vh] overflow-y-auto rounded-2xl border bg-surface p-1 shadow-raised outline-none"
         >
           {body}
         </div>
