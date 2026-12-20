@@ -52,6 +52,31 @@
     transform: scaleX(-1);
   }
 
+  /* A card whose whole surface opens something. The pressed and hover states live
+     here, not on the link, so they cover the card and not only its text. */
+  .card-clickable {
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--border), transparent 35%);
+    border-radius: var(--radius-lg);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .card-clickable:hover {
+    border-color: color-mix(in oklab, var(--border), var(--primary) 30%);
+    background: color-mix(in oklab, var(--surface), var(--text) 2.5%);
+  }
+
+  .card-clickable:has(a:active) {
+    transform: scale(0.995);
+    background: var(--surface-2);
+  }
+
+  .card-clickable:focus-within {
+    border-color: color-mix(in oklab, var(--border), var(--primary) 45%);
+  }
+
   .divider {
     @apply h-px w-full bg-border;
   }

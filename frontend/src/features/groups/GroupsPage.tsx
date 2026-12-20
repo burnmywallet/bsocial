@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import type { Group, GroupPrivacy, GroupRole } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { ClickableCard } from '@/components/ui/ClickableCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -32,7 +33,7 @@ function GroupCover({ group, className }: { group: Group; className?: string }) 
 function GroupCard({ group, onJoin }: { group: Group; onJoin: (group: Group) => void }) {
   const { t } = useI18n();
   return (
-    <article className="overflow-hidden rounded-2xl border bg-surface">
+    <ClickableCard to={`/groups/${group.slug}`} label={group.name} className="rounded-2xl">
       <div className="h-24">
         <GroupCover group={group} />
       </div>
@@ -48,9 +49,7 @@ function GroupCard({ group, onJoin }: { group: Group; onJoin: (group: Group) => 
             )}
           </div>
           <div className="min-w-0 flex-1 pb-1">
-            <Link to={`/groups/${group.slug}`} className="block">
-              <h3 className="break-words text-sm font-semibold">{group.name}</h3>
-            </Link>
+            <h3 className="break-words text-sm font-semibold">{group.name}</h3>
             <p className="flex items-center gap-1 text-xs text-muted">
               {group.privacy === 'private' ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
               {group.privacy === 'private' ? t('groups.private') : t('groups.public')} ·{' '}
@@ -65,17 +64,17 @@ function GroupCard({ group, onJoin }: { group: Group; onJoin: (group: Group) => 
         ) : null}
         <div className="mt-3">
           {group.is_member ? (
-            <Link to={`/groups/${group.slug}`} className="btn btn-secondary btn-sm">
+            <Link to={`/groups/${group.slug}`} className="btn btn-secondary btn-sm relative z-20">
               {t('groups.open')}
             </Link>
           ) : (
-            <Button size="sm" onClick={() => onJoin(group)}>
+            <Button size="sm" className="relative z-20" onClick={() => onJoin(group)}>
               {group.privacy === 'private' ? t('groups.requestToJoin') : t('groups.join')}
             </Button>
           )}
         </div>
       </div>
-    </article>
+    </ClickableCard>
   );
 }
 

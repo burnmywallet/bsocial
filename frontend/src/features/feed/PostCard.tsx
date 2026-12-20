@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Bookmark, Globe2, Lock, MessageCircle, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
+import { ClickableCard } from '@/components/ui/ClickableCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/i18n';
@@ -154,8 +155,15 @@ export function PostCard({
   const VisibilityIcon = visibilityIcon[post.visibility];
 
   return (
-    <article className="card card-interactive post-card p-4">
-      <header className="flex items-start gap-3">
+    <ClickableCard
+      to={`/p/${post.id}`}
+      label={`${post.author.display_name}: ${post.body.slice(0, 60)}`}
+      className="post-card p-4"
+    >
+      {/* The identity row, the media and the action row are raised above the card's
+          own link, so a profile tap, a video control or a reaction does its own job
+          and never opens the post instead. */}
+      <header className="relative z-20 flex items-start gap-3">
         <Link to={`/u/${post.author.username}`}>
           <Avatar src={post.author.avatar_url} name={post.author.display_name} />
         </Link>
@@ -200,9 +208,17 @@ export function PostCard({
 
       <p dir="auto" className="mt-3 whitespace-pre-wrap break-words text-body-lg">{bodyParts(post.body)}</p>
 
-      {post.link_url ? <LinkPreviewCard url={post.link_url} /> : null}
+      {post.link_url ? (
+        <div className="relative z-20">
+          <LinkPreviewCard url={post.link_url} />
+        </div>
+      ) : null}
 
-      {post.media.length > 0 ? <PostMedia media={post.media} /> : null}
+      {post.media.length > 0 ? (
+        <div className="relative z-20">
+          <PostMedia media={post.media} />
+        </div>
+      ) : null}
 
       {reactionCount > 0 || post.comment_count > 0 ? (
         <div className="mt-3 flex items-center gap-2 text-meta text-muted">
@@ -234,7 +250,7 @@ export function PostCard({
         </div>
       ) : null}
 
-      <footer className="mt-3 flex flex-wrap items-center gap-1 border-t pt-2">
+      <footer className="relative z-20 mt-3 flex flex-wrap items-center gap-1 border-t pt-2">
         <ReactionControl
           reaction={reaction}
           counts={reactionCounts}
@@ -256,7 +272,11 @@ export function PostCard({
         </Button>
       </footer>
 
-      {openComments ? <CommentThread postId={post.id} avatarUrl={avatarUrl} displayName={displayName} /> : null}
-    </article>
+      {openComments ? (
+        <div className="relative z-20">
+          <CommentThread postId={post.id} avatarUrl={avatarUrl} displayName={displayName} />
+        </div>
+      ) : null}
+    </ClickableCard>
   );
 }
