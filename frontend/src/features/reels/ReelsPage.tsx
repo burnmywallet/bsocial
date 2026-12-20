@@ -88,7 +88,7 @@ export function ReelsPage() {
     <div className="space-y-3">
       <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('reels.title')}</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="segmented max-w-[240px]" role="tablist">
+        <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
           {(['discover', 'following'] as Scope[]).map((value) => (
             <button
               key={value}
@@ -96,7 +96,10 @@ export function ReelsPage() {
               role="tab"
               aria-selected={scope === value}
               onClick={() => setScope(value)}
-              data-active={scope === value ? 'true' : undefined}
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-sm font-semibold transition',
+                scope === value ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text',
+              )}
             >
               {value === 'discover' ? t('reels.discover') : t('reels.following')}
             </button>
@@ -296,13 +299,15 @@ function ReelCard({
 
   return (
     <article
-      className="relative snap-start overflow-hidden rounded-2xl border bg-black shadow-xl"
+      className="reel-stage relative snap-start overflow-hidden rounded-2xl border shadow-xl"
       style={{ height: height ?? undefined }}
     >
       {reel.media ? (
+        <>
         <video
           ref={videoRef}
           src={reel.media.url}
+          poster={reel.media.thumbnail_url ?? undefined}
           className="h-full w-full cursor-pointer object-contain"
           loop
           muted={muted}
@@ -318,6 +323,8 @@ function ReelCard({
             setProgress(el.duration > 0 ? (el.currentTime / el.duration) * 100 : 0);
           }}
         />
+        <span className="reel-veil absolute inset-0" aria-hidden />
+        </>
       ) : null}
 
       {!ready ? (

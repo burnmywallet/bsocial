@@ -22,6 +22,7 @@
 @import './components/overlays.css';
 @import './components/text.css';
 @import './screens/feed.css';
+@import './screens/reels.css';
 
 @tailwind base;
 @tailwind components;

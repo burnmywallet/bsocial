@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Eye, Palette, ShieldCheck, UserCog } from 'lucide-react';
+import { Bell, Eye, Palette, ShieldCheck, UserCog } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 
@@ -9,6 +9,7 @@ export function SettingsLayout() {
     { to: '/settings', label: t('settings.profile'), icon: <UserCog className="h-4 w-4 shrink-0" />, end: true },
     { to: '/settings/privacy', label: t('settings.privacy'), icon: <Eye className="h-4 w-4 shrink-0" />, end: false },
     { to: '/settings/account', label: t('settings.account'), icon: <ShieldCheck className="h-4 w-4 shrink-0" />, end: false },
+    { to: '/settings/notifications', label: t('settings.notifications'), icon: <Bell className="h-4 w-4 shrink-0" />, end: false },
     { to: '/settings/appearance', label: t('settings.appearance'), icon: <Palette className="h-4 w-4 shrink-0" />, end: false },
   ];
 
