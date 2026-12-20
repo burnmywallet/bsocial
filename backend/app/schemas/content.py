@@ -101,6 +101,13 @@ class PostOut(BaseModel):
     saved: bool
     can_edit: bool
     can_delete: bool
+    # How many profiles carry this post, and whether the reader is one of them.
+    repost_count: int = 0
+    reposted: bool = False
+    # Set only when this entry is on a profile because somebody carried it: who carried it
+    # and when, so the card can say so instead of pretending the post is theirs.
+    reposted_by: UserCard | None = None
+    reposted_at: datetime | None = None
 
 
 class FeedPage(BaseModel):
