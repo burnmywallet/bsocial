@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import type { PageCategory, SocialPage, Story } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { ClickableCard } from '@/components/ui/ClickableCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -26,7 +27,7 @@ function pageGradient(page: SocialPage) {
 function PageCard({ page }: { page: SocialPage }) {
   const { t } = useI18n();
   return (
-    <article className="overflow-hidden rounded-2xl border bg-surface">
+    <ClickableCard to={`/pages/${page.slug}`} label={page.name} className="rounded-2xl">
       <div className="h-20">
         {page.cover ? (
           <img src={page.cover.url} alt="" className="h-full w-full object-cover" />
@@ -50,9 +51,7 @@ function PageCard({ page }: { page: SocialPage }) {
             )}
           </div>
           <div className="min-w-0 flex-1 pb-1">
-            <Link to={`/pages/${page.slug}`} className="block">
-              <h3 className="break-words text-sm font-semibold">{page.name}</h3>
-            </Link>
+            <h3 className="break-words text-sm font-semibold">{page.name}</h3>
             <p className="text-xs text-muted">
               {t(`pages.category.${page.category}` as const)} ·{' '}
               {page.follower_count === 1 ? t('pages.followerOne') : t('pages.followers', { count: page.follower_count })}
@@ -65,12 +64,12 @@ function PageCard({ page }: { page: SocialPage }) {
           </p>
         ) : null}
         <div className="mt-3">
-          <Link to={`/pages/${page.slug}`} className="btn btn-secondary btn-sm">
+          <Link to={`/pages/${page.slug}`} className="btn btn-secondary btn-sm relative z-20">
             {page.can_manage ? t('pages.manage') : t('pages.open')}
           </Link>
         </div>
       </div>
-    </article>
+    </ClickableCard>
   );
 }
 
