@@ -136,7 +136,7 @@ export function ReelsPage() {
       ) : (
         <div
           ref={areaRef}
-          className="mx-auto w-full max-w-[480px] snap-y snap-mandatory overflow-y-auto rounded-2xl"
+          className="reel-feed mx-auto w-full max-w-[480px] snap-y snap-mandatory overflow-y-auto lg:rounded-2xl"
           style={areaHeight ? { height: areaHeight } : undefined}
         >
           {reels.map((reel) => (
@@ -307,7 +307,7 @@ function ReelCard({
   return (
     <article
       {...press}
-      className="reel-stage relative snap-start overflow-hidden rounded-2xl border shadow-xl"
+      className="reel-stage relative snap-start overflow-hidden lg:rounded-2xl lg:border lg:shadow-xl"
       style={{ height: height ?? undefined }}
     >
       {reel.media ? (
