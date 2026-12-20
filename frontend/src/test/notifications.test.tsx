@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { I18nProvider } from '@/i18n';
 import { ToastProvider } from '@/components/ui/Toast';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
+import { NotificationPreferences } from '@/features/notifications/NotificationPreferences';
 
 const listMock = vi.fn();
 const readAllMock = vi.fn();
@@ -42,6 +43,23 @@ const actor = {
   follows_you: false,
   is_private: false,
 };
+
+/** The preferences moved to Settings: reading notifications and choosing which
+ *  ones arrive are separate screens now, so the switches render there. */
+function wrapPreferences() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <ToastProvider>
+          <MemoryRouter>
+            <NotificationPreferences />
+          </MemoryRouter>
+        </ToastProvider>
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
 
 function wrap() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -231,8 +249,8 @@ describe('notifications page', () => {
 
   it('turns a notification type off from the settings list', async () => {
     const user = userEvent.setup();
-    wrap();
-    await screen.findByText('Omar Fathy');
+    wrapPreferences();
+    await screen.findAllByRole('switch');
     const switches = screen.getAllByRole('switch');
     await user.click(switches[0]);
     await waitFor(() => expect(updatePrefMock).toHaveBeenCalledWith('reaction', { in_app: false }));
@@ -241,8 +259,8 @@ describe('notifications page', () => {
   it('sends a type by email only when the account email switch is on', async () => {
     const user = userEvent.setup();
     emailMasterOn = true;
-    wrap();
-    await screen.findByText('Omar Fathy');
+    wrapPreferences();
+    await screen.findAllByRole('switch');
     const emailSwitches = screen.getAllByRole('switch').filter((node) => node.getAttribute('aria-checked') !== null);
     // Every type has an email switch of its own; the first row's is the second switch.
     const firstEmail = emailSwitches[1];
@@ -252,8 +270,8 @@ describe('notifications page', () => {
 
   it('blocks the email switches while the account-wide email setting is off', async () => {
     emailMasterOn = false;
-    wrap();
-    await screen.findByText('Omar Fathy');
+    wrapPreferences();
+    await screen.findAllByRole('switch');
     const emailSwitches = screen.getAllByRole('switch').filter((node) => (node as HTMLButtonElement).disabled);
     expect(emailSwitches.length).toBeGreaterThan(0);
     emailMasterOn = true;

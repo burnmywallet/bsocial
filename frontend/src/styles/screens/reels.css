@@ -1,0 +1,36 @@
+/* Reels: the vertical stage, one clip per screen. */
+@layer components {
+  /* A clip that has not decoded its first frame, or one uploaded without a
+     thumbnail, used to sit on flat black and read as a broken player. The stage
+     carries the brand's own dark gradient instead, so the frame looks like a
+     video waiting to start. */
+  /* A phone shows one clip edge to edge, the way a shorts feed does: the screen's
+     gutter is given back to the video and the corners belong to the phone. A wide
+     window keeps a centred vertical column instead of stretching a phone video
+     across the page. */
+  @media (max-width: 1023px) {
+    .reel-feed {
+      margin-inline: calc(var(--gutter) * -1);
+      width: auto;
+      max-width: none;
+      border-radius: 0;
+    }
+  }
+
+  .reel-stage {
+    background:
+      radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),
+      linear-gradient(160deg, var(--surface-2) 0%, var(--bg) 100%);
+  }
+
+  /* A clip that has not painted a frame yet - still decoding, uploaded without a
+     thumbnail, or simply dark footage - used to read as a hole in the screen. The
+     veil keeps the brand's tint over it, so the stage looks like a player waiting
+     rather than a broken one. It never blocks a tap: the controls sit above it. */
+  .reel-veil {
+    background:
+      radial-gradient(90% 60% at 50% 110%, color-mix(in oklab, var(--primary) 40%, transparent), transparent 62%),
+      linear-gradient(180deg, rgba(7, 6, 13, 0.28) 0%, rgba(7, 6, 13, 0.74) 100%);
+    pointer-events: none;
+  }
+}

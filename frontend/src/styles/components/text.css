@@ -1,0 +1,59 @@
+/* Text runs: handles, user-written text and the composer field. */
+@layer components {
+  /* A handle is Latin text with an @ in front. Inside an Arabic paragraph the browser
+     reorders it and the @ jumps to the far end, so it is isolated and pinned LTR. */
+  .handle {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* User-written text carries its own direction: an English post inside an Arabic feed
+     must not inherit RTL punctuation. */
+  .user-text {
+    unicode-bidi: plaintext;
+  }
+
+  /* `text-align: start` follows the element's direction, not the paragraph's,
+     but Chrome lines up a plaintext paragraph with its own direction, so align
+     explicitly with the page. */
+  [dir='ltr'] .user-text {
+    text-align: left;
+  }
+
+  [dir='rtl'] .user-text {
+    text-align: right;
+  }
+
+  .composer-input {
+    @apply w-full border-0 bg-transparent text-text placeholder:text-muted focus:outline-none;
+    font-size: var(--text-body-lg);
+    line-height: var(--leading-body);
+    padding: var(--space-1) 0;
+    resize: none;
+    /* A 5000-character post must not push the action row off screen. */
+    max-height: 40vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .composer-chip {
+    @apply inline-flex items-center gap-1.5 text-muted;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-meta);
+    min-height: 34px;
+    transition: color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard);
+  }
+
+  .composer-chip:hover {
+    @apply text-text;
+    border-color: color-mix(in oklab, var(--border), var(--primary) 35%);
+  }
+
+  .composer-chip:active {
+    transform: scale(0.97);
+  }
+}

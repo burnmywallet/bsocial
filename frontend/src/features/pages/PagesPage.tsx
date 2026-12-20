@@ -6,6 +6,9 @@ import { api, ApiError } from '@/lib/api';
 import type { PageCategory, SocialPage, Story } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { ClickableCard } from '@/components/ui/ClickableCard';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { usePageCommands } from '@/features/menus/entityMenus';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -25,8 +28,13 @@ function pageGradient(page: SocialPage) {
 
 function PageCard({ page }: { page: SocialPage }) {
   const { t } = useI18n();
+  const contextMenu = useContextMenu();
+  const commands = usePageCommands(page);
+  const press = useLongPress(({ x, y }) => contextMenu.open({ groups: commands, x, y, title: page.name }));
+
   return (
-    <article className="overflow-hidden rounded-2xl border bg-surface">
+    <div {...press}>
+    <ClickableCard to={`/pages/${page.slug}`} label={page.name} className="rounded-2xl">
       <div className="h-20">
         {page.cover ? (
           <img src={page.cover.url} alt="" className="h-full w-full object-cover" />
@@ -50,9 +58,7 @@ function PageCard({ page }: { page: SocialPage }) {
             )}
           </div>
           <div className="min-w-0 flex-1 pb-1">
-            <Link to={`/pages/${page.slug}`} className="block">
-              <h3 className="break-words text-sm font-semibold">{page.name}</h3>
-            </Link>
+            <h3 className="break-words text-sm font-semibold">{page.name}</h3>
             <p className="text-xs text-muted">
               {t(`pages.category.${page.category}` as const)} ·{' '}
               {page.follower_count === 1 ? t('pages.followerOne') : t('pages.followers', { count: page.follower_count })}
@@ -65,12 +71,13 @@ function PageCard({ page }: { page: SocialPage }) {
           </p>
         ) : null}
         <div className="mt-3">
-          <Link to={`/pages/${page.slug}`} className="btn btn-secondary btn-sm">
+          <Link to={`/pages/${page.slug}`} className="btn btn-secondary btn-sm relative z-20">
             {page.can_manage ? t('pages.manage') : t('pages.open')}
           </Link>
         </div>
       </div>
-    </article>
+    </ClickableCard>
+    </div>
   );
 }
 
@@ -91,7 +98,7 @@ export function PagesPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('pages.title')}</h1>
+          <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('pages.title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('pages.subtitle')}</p>
         </div>
         <Button size="sm" onClick={() => setCreating(true)}>

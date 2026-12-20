@@ -23,7 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Me | null>(null);
   const [status, setStatus] = useState<Status>('loading');
   const bootstrapped = useRef(false);
-  const { setTheme } = useTheme();
+  const { setTheme, setPlatform, setDensity, setReducedMotion } = useTheme();
   const { setLang } = useI18n();
 
   const applyPreferences = useCallback(
@@ -31,8 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!next) return;
       setTheme(next.settings.theme);
       setLang(next.settings.language);
+      setPlatform(next.settings.platform_theme ?? 'auto');
+      setDensity(next.settings.density ?? 'comfortable');
+      setReducedMotion(next.settings.reduced_motion ?? false);
     },
-    [setTheme, setLang],
+    [setTheme, setLang, setPlatform, setDensity, setReducedMotion],
   );
 
   const bootstrap = useCallback(async () => {

@@ -1,0 +1,96 @@
+/* Overlays: sheets, their scrim, and the snackbar. */
+@layer components {
+  /* A dialog on a phone comes from the bottom of the screen, not from the middle
+     of it. The sheet is its own surface, so it reads as a layer above the app. */
+  .sheet {
+    background: var(--sheet);
+    border-top-left-radius: var(--radius-xl);
+    border-top-right-radius: var(--radius-xl);
+    box-shadow: var(--elev-sheet);
+    animation: sheet-in var(--dur-slow) var(--ease-sheet) both;
+  }
+
+  @keyframes sheet-in {
+    from {
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .sheet-scrim {
+    background: var(--scrim);
+    animation: scrim-in var(--dur-base) var(--ease-standard) both;
+  }
+
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .sheet-grabber {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--muted), transparent 55%);
+    margin: var(--space-2) auto var(--space-1);
+  }
+
+  @media (min-width: 640px) {
+    .sheet {
+      border-radius: var(--radius-xl);
+      animation: sheet-in-desktop var(--dur-base) var(--ease-out) both;
+    }
+
+    @keyframes sheet-in-desktop {
+      from {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .sheet-grabber {
+      display: none;
+    }
+  }
+
+  
+
+  /* Snackbar: one line, above the tab bar, on its own surface. */
+  .snackbar {
+    display: flex;
+    width: 100%;
+    max-width: 26rem;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border-radius: var(--radius-md);
+    background: color-mix(in oklab, var(--surface), var(--text) 6%);
+    border: 1px solid var(--border);
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-meta);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+    animation: snackbar-in var(--dur-base) var(--ease-out) both;
+  }
+
+  @keyframes snackbar-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  
+}

@@ -1,0 +1,183 @@
+/* ---------------------------------------------------------------------------
+   Platform skins.
+
+   The tokens stay the same; what changes is how each platform draws them. Every
+   rule here is scoped to [data-platform], and no screen or component file may
+   carry a platform rule of its own - this is the only place a platform decides a
+   size, a radius, an elevation or a motion curve.
+
+   material = Material 3: a taller bar with a leading title, a pill behind the
+             active tab, tonal surfaces and 20px corners on buttons.
+   ios     = a 44px centred title, a 49px tab bar with plain icons, hairline
+             borders instead of elevation, 10-12px corners and a springy sheet.
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* ------------------------------------------------------------- android */
+  [data-platform='material'] {
+    --app-bar-h: 64px;
+    --tab-bar-h: 76px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 28px;
+    --ease-sheet: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  [data-platform='material'] .app-bar {
+    padding-inline: var(--space-3);
+  }
+
+  [data-platform='material'] .app-bar-title {
+    /* Material puts the title at the start, next to the back arrow. */
+    text-align: start;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  [data-platform='material'] .tab-bar {
+    padding-top: 8px;
+  }
+
+  [data-platform='material'] .tab-item {
+    font-size: 12px;
+    font-weight: 500;
+    gap: 4px;
+  }
+
+  [data-platform='material'] .tab-item .tab-icon {
+    width: 64px;
+    height: 32px;
+  }
+
+  [data-platform='material'] .tab-item[aria-current='page'] .tab-icon,
+  [data-platform='material'] .tab-item[data-active='true'] .tab-icon {
+    background: color-mix(in oklab, var(--primary) 26%, transparent);
+  }
+
+  [data-platform='material'] .btn {
+    border-radius: 20px;
+  }
+
+  [data-platform='material'] .card,
+  [data-platform='material'] .card-clickable {
+    border-color: transparent;
+    box-shadow: var(--elev-1);
+  }
+
+  [data-platform='material'] .sheet {
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+  }
+
+  [data-platform='material'] .input {
+    border-radius: 4px 4px 0 0;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--muted);
+  }
+
+  /* A Material switch is wider and squarer than an iOS one. */
+  [data-platform='material'] .switch-track {
+    --switch-w: 52px;
+    --switch-h: 32px;
+    --switch-thumb: 24px;
+  }
+
+  /* ---------------------------------------------------------------- ios */
+  [data-platform='ios'] {
+    --app-bar-h: 44px;
+    --tab-bar-h: 49px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  [data-platform='ios'] .app-bar-title {
+    /* iOS centres the title and keeps it at 17px, always semibold. */
+    text-align: center;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  [data-platform='ios'] .tab-item {
+    font-size: 10px;
+    font-weight: 500;
+    gap: 2px;
+  }
+
+  [data-platform='ios'] .tab-item .tab-icon {
+    width: 44px;
+    height: 28px;
+  }
+
+  /* iOS marks the active tab with the tint alone, not a pill. */
+  [data-platform='ios'] .tab-item[aria-current='page'] .tab-icon,
+  [data-platform='ios'] .tab-item[data-active='true'] .tab-icon {
+    background: transparent;
+  }
+
+  [data-platform='ios'] .tab-item[aria-current='page'],
+  [data-platform='ios'] .tab-item[data-active='true'] {
+    color: var(--primary-text);
+  }
+
+  [data-platform='ios'] .btn {
+    border-radius: 12px;
+  }
+
+  [data-platform='ios'] .btn-primary {
+    box-shadow: none;
+  }
+
+  [data-platform='ios'] .card,
+  [data-platform='ios'] .card-clickable {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  [data-platform='ios'] .sheet {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+  }
+
+  [data-platform='ios'] .sheet-grabber {
+    width: 36px;
+    height: 5px;
+    background: color-mix(in oklab, var(--muted), transparent 45%);
+  }
+
+  [data-platform='ios'] .input {
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  [data-platform='ios'] .segmented {
+    border-radius: 9px;
+    padding: 2px;
+  }
+
+  [data-platform='ios'] .segmented > button {
+    border-radius: 7px;
+    font-weight: 600;
+  }
+
+  /* The iOS switch: a 51x31 track with a 27px thumb that rides the edge. */
+  [data-platform='ios'] .switch-track {
+    --switch-w: 51px;
+    --switch-h: 31px;
+    --switch-thumb: 27px;
+  }
+
+  /* The wide screen keeps its own proportions on both skins: the bars are phone
+     chrome, and a 1280px window is not a phone. */
+  @media (min-width: 1024px) {
+    [data-platform='material'] .app-bar-title,
+    [data-platform='ios'] .app-bar-title {
+      text-align: start;
+    }
+  }
+}

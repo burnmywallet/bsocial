@@ -1,0 +1,70 @@
+/* The feed: the story tray, the composer and the stack of posts.
+   Screen partials hold what belongs to one screen only; anything shared lives in
+   ../core or ../components and is imported once. */
+@layer components {
+  /* Posts are separate pieces of content, not a table: 10px reads as a stack
+     without the gaps swallowing the screen. */
+  .feed-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  @media (max-width: 1023px) {
+    /* A phone card is a little tighter than a desktop card, the way a platform
+       list is. */
+    .post-card {
+      border-radius: 16px;
+    }
+  }
+}
+
+@layer components {
+  /* The action bar under a post: equal segments, a hairline between them, and a
+     full-height target for each. The reaction control's own trigger becomes the
+     first segment rather than sitting inside it. */
+  .post-action-bar {
+    display: flex;
+    align-items: stretch;
+    border-top: 1px solid color-mix(in oklab, var(--border), transparent 40%);
+  }
+
+  .post-action-bar > * {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .post-action-bar > * + * {
+    border-inline-start: 1px solid color-mix(in oklab, var(--border), transparent 45%);
+  }
+
+  .post-action-bar button,
+  .post-action-bar > * > div,
+  .post-action-bar > * > div > button {
+    width: 100%;
+  }
+
+  .post-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-meta);
+    font-weight: 600;
+    color: var(--muted);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+
+  .post-action:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .post-action:active {
+    transform: scale(0.98);
+  }
+}

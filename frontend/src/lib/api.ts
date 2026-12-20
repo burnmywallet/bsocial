@@ -1,4 +1,5 @@
 import type {
+  Preferences,
   Activity,
   AdminAnalytics,
   AdminEmailSettings,
@@ -262,6 +263,15 @@ export const api = {
     updateProfile: (input: Record<string, unknown>) => rawRequest<Me>('/me/profile', { method: 'PATCH', body: input }),
     updateSettings: (input: Record<string, unknown>) =>
       rawRequest<Settings>('/me/settings', { method: 'PATCH', body: input }),
+    /**
+     * Appearance preferences. They live on the account, so one device's choice
+     * follows the person to the next one. The endpoint returns the same settings
+     * shape as `/me/settings`, which keeps the two in step while the backend moves
+     * appearance fields onto their own route.
+     */
+    preferences: () => rawRequest<Preferences>('/me/preferences'),
+    updatePreferences: (input: Partial<Preferences>) =>
+      rawRequest<Preferences>('/me/preferences', { method: 'PATCH', body: input }),
     uploadAvatar: (file: File) => {
       const form = new FormData();
       form.append('file', file);

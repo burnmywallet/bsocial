@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { AtSign, Bell, Heart, Mail, MessageCircle, UserPlus, Users } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AtSign, Bell, Heart, Mail, MessageCircle, Settings2, UserPlus, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Switch } from '@/components/ui/Switch';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/features/auth/AuthProvider';
 import type { AppNotification, NotificationType } from '@/lib/types';
 
 const icons: Record<NotificationType, typeof Bell> = {
@@ -22,17 +20,7 @@ const icons: Record<NotificationType, typeof Bell> = {
   message: Mail,
 };
 
-const labelKeys: Record<NotificationType, string> = {
-  reaction: 'notifications.reacted',
-  comment: 'notifications.commented',
-  reply: 'notifications.replied',
-  follow: 'notifications.followed',
-  friend_request: 'notifications.friendRequest',
-  friend_accepted: 'notifications.friendAccepted',
-  message: 'notifications.messaged',
-};
-
-/** Every type the API can send. A type missing here would render a blank row. */
+/** Every type the API can send, in the order the filters should read. */
 const order: NotificationType[] = [
   'reaction',
   'comment',
@@ -42,6 +30,16 @@ const order: NotificationType[] = [
   'friend_request',
   'friend_accepted',
 ];
+
+const labelKeys: Record<NotificationType, string> = {
+  reaction: 'notifications.reacted',
+  comment: 'notifications.commented',
+  reply: 'notifications.replied',
+  follow: 'notifications.followed',
+  friend_request: 'notifications.friendRequest',
+  friend_accepted: 'notifications.friendAccepted',
+  message: 'notifications.messaged',
+};
 
 /** "3 minutes ago" reads faster than a date on something that just happened. */
 function relativeTime(value: string, lang: string): string {
@@ -72,9 +70,6 @@ export function NotificationsPage() {
 
   const [filter, setFilter] = useState<NotificationType | 'all'>('all');
   const list = useQuery({ queryKey: ['notifications', 'list'], queryFn: () => api.notifications.list({ limit: 30 }) });
-  const prefs = useQuery({ queryKey: ['notifications', 'prefs'], queryFn: () => api.notifications.preferences() });
-  const { user } = useAuth();
-  const emailAllowed = user?.settings.email_notifications ?? false;
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -82,11 +77,6 @@ export function NotificationsPage() {
 
   const readOne = useMutation({ mutationFn: (id: string) => api.notifications.read(id), onSuccess: refresh });
   const readAll = useMutation({ mutationFn: () => api.notifications.readAll(), onSuccess: refresh });
-  const togglePref = useMutation({
-    mutationFn: ({ type, in_app, email }: { type: NotificationType; in_app?: boolean; email?: boolean }) =>
-      api.notifications.updatePreference(type, { in_app, email }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', 'prefs'] }),
-  });
 
   function open(item: AppNotification) {
     if (!item.read_at) readOne.mutate(item.id);
@@ -109,7 +99,7 @@ export function NotificationsPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('notifications.title')}</h1>
+          <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('notifications.title')}</h1>
           <p className="mt-1 text-sm text-muted">{t('notifications.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -125,6 +115,10 @@ export function NotificationsPage() {
           >
             {t('notifications.markAllRead')}
           </Button>
+          <Link to="/settings/notifications" className="btn btn-ghost btn-sm" aria-label={t('settings.notifications')}>
+            <Settings2 className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('settings.notifications')}</span>
+          </Link>
         </div>
       </header>
 
@@ -223,34 +217,6 @@ export function NotificationsPage() {
         })
       )}
 
-      <section className="card p-5">
-        <h2 className="text-sm font-semibold">{t('notifications.prefsTitle')}</h2>
-        <p className="mt-1 text-xs text-muted">{t('notifications.prefsBody')}</p>
-        <ul className="mt-3 divide-y">
-          {order.map((type) => {
-            const current = prefs.data?.find((item) => item.type === type);
-            return (
-              <li key={type} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2">
-                <span className="text-sm">{t(labelKeys[type])}</span>
-                <Switch
-                  checked={current?.in_app ?? true}
-                  label={t('notifications.inApp')}
-                  onChange={(checked) => togglePref.mutate({ type, in_app: checked })}
-                />
-                {/* Email is the second switch on purpose: the account-wide email setting
-                    in privacy turns the whole channel off, and this one picks the types. */}
-                <Switch
-                  checked={current?.email ?? false}
-                  label={t('notifications.byEmail')}
-                  disabled={!emailAllowed}
-                  hint={emailAllowed ? undefined : t('notifications.emailOffHint')}
-                  onChange={(checked) => togglePref.mutate({ type, email: checked })}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </div>
   );
 }

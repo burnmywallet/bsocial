@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { useReelCommands } from '@/features/menus/entityMenus';
 import { Link } from 'react-router-dom';
 import {
   ChevronUp,
@@ -59,21 +61,6 @@ export function ReelsPage() {
     }
   });
 
-  // The space a reel may use is whatever is left under the header, the tabs and the
-  // bottom bar. Measured rather than assumed, and re-measured when the window changes.
-  useEffect(() => {
-    const measure = () => {
-      const element = areaRef.current;
-      if (!element) return;
-      const navBar = window.innerWidth < 640 ? 72 : 0;
-      const available = window.innerHeight - element.getBoundingClientRect().top - navBar - 16;
-      setAreaHeight(Math.max(240, Math.round(available)));
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-
   const query = useInfiniteQuery({
     queryKey: ['reels', scope, tag],
     queryFn: ({ pageParam }) =>
@@ -84,9 +71,38 @@ export function ReelsPage() {
 
   const reels: Reel[] = query.data?.pages.flatMap((page) => page.items) ?? [];
 
+  // The space a reel may use is whatever is left under the header, the tabs and the
+  // bottom bar. Measured rather than assumed, and re-measured when the window changes.
+  // It re-runs when the list finishes loading: the element it measures only exists once
+  // there are reels, so a mount-only effect measured nothing and every clip collapsed to
+  // the height of its caption.
+  useEffect(() => {
+    const measure = () => {
+      const element = areaRef.current;
+      if (!element) return;
+      // The tab bar's own height, read from the token it is drawn with, plus the
+      // screen's bottom gutter. A magic offset was 60px short on a phone.
+      const styles = getComputedStyle(document.documentElement);
+      const tabBar = Number.parseFloat(styles.getPropertyValue('--tab-bar-h')) || 58;
+      const safe = Number.parseFloat(styles.getPropertyValue('--safe-bottom')) || 0;
+      const navBar = window.innerWidth < 1024 ? tabBar + safe : 0;
+      const available = window.innerHeight - element.getBoundingClientRect().top - navBar - 12;
+      setAreaHeight(Math.max(240, Math.round(available)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (areaRef.current) observer.observe(areaRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [query.isLoading, query.dataUpdatedAt]);
+
+
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">{t('reels.title')}</h1>
+      <h1 className="sr-only text-xl font-bold lg:not-sr-only">{t('reels.title')}</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
           {(['discover', 'following'] as Scope[]).map((value) => (
@@ -134,7 +150,7 @@ export function ReelsPage() {
       ) : (
         <div
           ref={areaRef}
-          className="mx-auto w-full max-w-[480px] snap-y snap-mandatory overflow-y-auto rounded-2xl"
+          className="reel-feed mx-auto w-full max-w-[480px] snap-y snap-mandatory overflow-y-auto lg:rounded-2xl"
           style={areaHeight ? { height: areaHeight } : undefined}
         >
           {reels.map((reel) => (
@@ -203,6 +219,11 @@ function ReelCard({
   const { t, formatDateTime } = useI18n();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const contextMenu = useContextMenu();
+  const commands = useReelCommands(reel, { muted, onToggleMuted: onToggleMute, onRemoved: onDeleted });
+  const press = useLongPress(({ x, y }) =>
+    contextMenu.open({ groups: commands, x, y, title: reel.caption ?? reel.author.display_name }),
+  );
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [body, setBody] = useState('');
@@ -299,13 +320,16 @@ function ReelCard({
 
   return (
     <article
-      className="relative snap-start overflow-hidden rounded-2xl border bg-black shadow-xl"
+      {...press}
+      className="reel-stage relative snap-start overflow-hidden lg:rounded-2xl lg:border lg:shadow-xl"
       style={{ height: height ?? undefined }}
     >
       {reel.media ? (
+        <>
         <video
           ref={videoRef}
           src={reel.media.url}
+          poster={reel.media.thumbnail_url ?? undefined}
           className="h-full w-full cursor-pointer object-contain"
           loop
           muted={muted}
@@ -321,6 +345,8 @@ function ReelCard({
             setProgress(el.duration > 0 ? (el.currentTime / el.duration) * 100 : 0);
           }}
         />
+        <span className="reel-veil absolute inset-0" aria-hidden />
+        </>
       ) : null}
 
       {!ready ? (

@@ -1,0 +1,85 @@
+/* Surfaces: cards, list rows, dividers. */
+@layer components {
+  /* A card is a filled surface with a soft edge, not a box drawn with a border
+     and a drop shadow. Two of those stacked read as a web page. */
+  .card {
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--border), transparent 35%);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+    transition: background-color var(--dur-base) var(--ease-standard),
+      border-color var(--dur-base) var(--ease-standard);
+  }
+
+  .card-interactive:active {
+    background: var(--surface-2);
+  }
+
+  @media (hover: hover) {
+    .card-interactive:hover {
+      border-color: color-mix(in oklab, var(--border), var(--primary) 35%);
+    }
+  }
+
+  /* A row in a list: full-bleed inside its card, one line of leading content and
+     a chevron that says there is more behind it. */
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 56px;
+    padding: var(--space-3) var(--space-4);
+    text-align: start;
+    transition: background-color var(--dur-fast) var(--ease-standard);
+  }
+
+  .list-row:active {
+    background: var(--surface-2);
+  }
+
+  .list-row + .list-row {
+    border-top: 1px solid color-mix(in oklab, var(--border), transparent 45%);
+  }
+
+  .chevron {
+    margin-inline-start: auto;
+    color: var(--muted);
+    opacity: 0.7;
+    flex: none;
+  }
+
+  [dir='rtl'] .chevron {
+    transform: scaleX(-1);
+  }
+
+  /* A card whose whole surface opens something. The pressed and hover states live
+     here, not on the link, so they cover the card and not only its text. */
+  .card-clickable {
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--border), transparent 35%);
+    border-radius: var(--radius-lg);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .card-clickable:hover {
+    border-color: color-mix(in oklab, var(--border), var(--primary) 30%);
+    background: color-mix(in oklab, var(--surface), var(--text) 2.5%);
+  }
+
+  .card-clickable:has(a:active) {
+    transform: scale(0.995);
+    background: var(--surface-2);
+  }
+
+  .card-clickable:focus-within {
+    border-color: color-mix(in oklab, var(--border), var(--primary) 45%);
+  }
+
+  .divider {
+    @apply h-px w-full bg-border;
+  }
+
+  
+}

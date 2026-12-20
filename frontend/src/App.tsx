@@ -55,6 +55,9 @@ const ProfileSettingsPage = lazy(() =>
 const AccountSettingsPage = lazy(() =>
   import('@/features/settings/AccountSettingsPage').then((m) => ({ default: m.AccountSettingsPage })),
 );
+const NotificationSettingsPage = lazy(() =>
+  import('@/features/settings/NotificationSettingsPage').then((m) => ({ default: m.NotificationSettingsPage })),
+);
 const AppearanceSettingsPage = lazy(() =>
   import('@/features/settings/AppearanceSettingsPage').then((m) => ({ default: m.AppearanceSettingsPage })),
 );
@@ -247,6 +250,7 @@ export function App() {
       >
         <Route index element={<ProfileSettingsPage />} />
         <Route path="account" element={<AccountSettingsPage />} />
+        <Route path="notifications" element={<NotificationSettingsPage />} />
         <Route path="appearance" element={<AppearanceSettingsPage />} />
         <Route path="privacy" element={<PrivacySettingsPage />} />
       </Route>

@@ -41,11 +41,11 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-function wrap(node: React.ReactNode) {
+function wrap(node: React.ReactNode, lang: 'en' | 'ar' = 'en') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <I18nProvider>
+      <I18nProvider initialLanguage={lang}>
         <ToastProvider>
           <MemoryRouter>{node}</MemoryRouter>
         </ToastProvider>
@@ -179,7 +179,6 @@ describe('admin dashboard', () => {
   });
 
   it('names the known platform settings in the interface language and leaves the rest to the server', async () => {
-    window.localStorage.setItem('bsocial.lang', 'ar');
     settingsMock.mockResolvedValue({
       items: [
         {
@@ -202,11 +201,10 @@ describe('admin dashboard', () => {
         },
       ],
     });
-    wrap(<PlatformSettings />);
+    wrap(<PlatformSettings />, 'ar');
     expect(await screen.findByText('التسجيل مفتوح')).toBeInTheDocument();
     expect(screen.getByText('Brand new switch')).toBeInTheDocument();
     expect(screen.getByText('A setting this build has no translation for.')).toBeInTheDocument();
-    window.localStorage.removeItem('bsocial.lang');
   });
 
   it('keeps a stored mail password out of the form and out of the save', async () => {
