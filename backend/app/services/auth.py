@@ -103,6 +103,11 @@ def register(db: Session, *, email_address: str, username: str, display_name: st
     subject, body = email.verification_email(display_name, f"{settings.public_base_url}/verify-email?token={raw_token}")
     email.send_email(db, to=email_address, subject=subject, body=body,
                      meta={"purpose": "verify_email", "token": raw_token})
+    # The first title is granted as the account is created, so a new profile is never
+    # without one: year one is theirs from the first second.
+    from app.services import titles as title_service
+
+    title_service.ensure_awarded(db, user)
     audit.record(db, action="auth.register", actor_id=user.id, target_type="user", target_id=user.id,
                  ip_address=ip, user_agent=user_agent)
     return user

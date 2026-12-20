@@ -31,6 +31,7 @@ from app.models.enums import (
 from app.schemas.user import MediaOut, MeOut, ProfileOut, PublicUser, UserCard
 from app.services import audit
 from app.services import media as media_service
+from app.services import titles as title_service
 
 
 def utcnow() -> datetime:
@@ -88,6 +89,8 @@ def me_out(db: Session, user: User) -> MeOut:
         created_at=user.created_at,
         settings=user.settings,
         profile=profile,
+        title=title_service.title_out(title_service.current(db, user)),
+        titles=[title_service.title_out(row) for row in title_service.history(db, user)],
     )
 
 
@@ -331,6 +334,8 @@ def public_user(db: Session, target: User, viewer: User | None) -> PublicUser:
         follow_status=follow.status.value if follow else None,
         is_blocked=blocked,
         joined_at=target.created_at,
+        title=title_service.title_out(title_service.current(db, target)),
+        titles=[title_service.title_out(row) for row in title_service.history(db, target)],
     )
 
 
