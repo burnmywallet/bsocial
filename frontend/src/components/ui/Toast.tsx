@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             ) : item.tone === 'error' ? (
               <XCircle className="mt-0.5 h-4 w-4 text-[color:var(--danger)]" aria-hidden />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 text-primary" aria-hidden />
+              <Info className="mt-0.5 h-4 w-4 text-[color:var(--primary-text)]" aria-hidden />
             )}
             <span>{item.message}</span>
           </div>

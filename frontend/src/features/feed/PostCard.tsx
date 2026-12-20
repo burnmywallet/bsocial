@@ -199,7 +199,7 @@ export function PostCard({
               {post.source.kind === 'page' ? t('feed.inPage') : t('feed.inGroup')}{' '}
               <Link
                 to={post.source.kind === 'page' ? `/pages/${post.source.slug}` : `/groups/${post.source.slug}`}
-                className="font-semibold text-[color:var(--primary)] hover:underline"
+                className="font-semibold text-[color:var(--primary-text)] hover:underline"
               >
                 {post.source.name}
               </Link>
@@ -276,7 +276,7 @@ export function PostCard({
             ref={triggerRef}
             size="sm"
             variant="ghost"
-            className={cn('gap-1.5', reaction && 'text-[color:var(--primary)]')}
+            className={cn('gap-1.5', reaction && 'text-[color:var(--primary-text)]')}
             onClick={() => (pickerOpen ? closePicker() : setPickerOpen(true))}
             aria-expanded={pickerOpen}
             aria-label={reaction ? t(`feed.reaction.${reaction}`) : t('feed.react')}
@@ -323,7 +323,7 @@ export function PostCard({
         <Button
           size="sm"
           variant="ghost"
-          className={cn('gap-1.5', saved && 'text-[color:var(--primary)]')}
+          className={cn('gap-1.5', saved && 'text-[color:var(--primary-text)]')}
           onClick={() => toggleSave.mutate()}
           aria-pressed={saved}
         >

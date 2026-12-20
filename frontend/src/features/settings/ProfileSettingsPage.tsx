@@ -161,7 +161,7 @@ export function ProfileSettingsPage() {
             style={
               user.profile.cover
                 ? {
-                    backgroundImage: `url(${user.profile.cover.url})`,
+                    backgroundImage: `url(${user.profile.cover.url}), var(--gradient)`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                   }

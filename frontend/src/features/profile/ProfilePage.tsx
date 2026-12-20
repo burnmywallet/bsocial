@@ -109,7 +109,13 @@ export function ProfilePage() {
             className="h-32 w-full sm:h-44"
             style={
               cover
-                ? { backgroundImage: `url(${cover.url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                ? {
+                    // The gradient sits under the photo, so a cover that fails to load
+                    // leaves the branded band instead of an empty surface.
+                    backgroundImage: `url(${cover.url}), var(--gradient)`,
+                    backgroundSize: 'cover, cover',
+                    backgroundPosition: 'center, center',
+                  }
                 : { background: 'var(--gradient)' }
             }
           />
@@ -135,7 +141,7 @@ export function ProfilePage() {
               <h1 className="flex items-center gap-1.5 text-xl font-bold leading-tight">
                 <span className="truncate">{data.display_name}</span>
                 {data.profile?.verification_status === 'approved' ? (
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[color:var(--primary)]" aria-label="verified" />
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-[color:var(--primary-text)]" aria-label="verified" />
                 ) : null}
                 {data.is_private ? <Lock className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="private" /> : null}
               </h1>

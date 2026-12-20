@@ -22,7 +22,10 @@
   --success: #34d399;
   --ring: rgba(139, 92, 246, 0.55);
   --glow: rgba(139, 92, 246, 0.45);
-  --gradient: linear-gradient(120deg, #ff7a2f 0%, #a855f7 52%, #6a35f5 100%);
+  --gradient: linear-gradient(120deg, #c2410c 0%, #8b5cf6 52%, #6a35f5 100%);
+  /* A primary that is safe as text on a surface, and a fill that carries white. */
+  --primary-text: #bda6ff;
+  --badge: #5b21b6;
   color-scheme: dark;
 }
 
@@ -38,10 +41,12 @@
   --primary-strong: #5a25e0;
   --accent: #d9480f;
   --danger: #c92a3f;
-  --success: #0f8f5f;
+  --success: #0a6b46;
   --ring: rgba(109, 59, 245, 0.35);
   --glow: rgba(109, 59, 245, 0.25);
-  --gradient: linear-gradient(120deg, #d9480f 0%, #8b5cf6 55%, #5a25e0 100%);
+  --gradient: linear-gradient(120deg, #c2410c 0%, #7c3aed 55%, #5a25e0 100%);
+  --primary-text: #5a25e0;
+  --badge: #5a25e0;
   color-scheme: light;
 }
 
@@ -60,7 +65,9 @@
   --success: #4ade80;
   --ring: rgba(76, 125, 255, 0.5);
   --glow: rgba(76, 125, 255, 0.4);
-  --gradient: linear-gradient(120deg, #6ee7ff 0%, #4c7dff 55%, #2f5fe0 100%);
+  --gradient: linear-gradient(120deg, #0e7490 0%, #1d4ed8 55%, #2f5fe0 100%);
+  --primary-text: #9dc0ff;
+  --badge: #1d4ed8;
   color-scheme: dark;
 }
 
@@ -79,7 +86,9 @@
   --success: #4ade80;
   --ring: rgba(255, 107, 53, 0.5);
   --glow: rgba(255, 107, 53, 0.4);
-  --gradient: linear-gradient(120deg, #ffc14d 0%, #ff6b35 55%, #e8541f 100%);
+  --gradient: linear-gradient(120deg, #b8431a 0%, #d1471f 55%, #a83c14 100%);
+  --primary-text: #ffb98f;
+  --badge: #9a3412;
   color-scheme: dark;
 }
 
@@ -285,7 +294,8 @@
   }
 
   .link {
-    @apply text-primary underline-offset-4 hover:underline;
+    @apply underline-offset-4 hover:underline;
+    color: var(--primary-text);
   }
 
   .skeleton {

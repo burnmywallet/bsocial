@@ -130,7 +130,7 @@ export function AccountSettingsPage() {
 
       <section className="card p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <KeyRound className="h-4 w-4 text-primary" />
+          <KeyRound className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('settings.passwordSection')}
         </h2>
         <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={changePassword}>
@@ -159,7 +159,7 @@ export function AccountSettingsPage() {
 
       <section className="card p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <ShieldCheck className="h-4 w-4 text-primary" />
+          <ShieldCheck className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('settings.twoFactorSection')}
         </h2>
         <p className="mt-1 text-xs text-muted">
@@ -220,7 +220,7 @@ export function AccountSettingsPage() {
       <section className="card p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <MonitorSmartphone className="h-4 w-4 text-primary" />
+            <MonitorSmartphone className="h-4 w-4 text-[color:var(--primary-text)]" />
             {t('settings.sessionsSection')}
           </h2>
           <Button size="sm" variant="ghost" loading={logoutAll.isPending} onClick={() => logoutAll.mutate()}>

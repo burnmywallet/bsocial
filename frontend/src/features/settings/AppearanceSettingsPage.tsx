@@ -67,7 +67,7 @@ export function AppearanceSettingsPage() {
             >
               <span className="h-10 w-14 rounded-lg" style={{ background: previews[name] }} />
               <span className="flex-1 text-sm font-medium">{t(`themes.${name}`)}</span>
-              {theme === name ? <Check className="h-4 w-4 text-primary" /> : null}
+              {theme === name ? <Check className="h-4 w-4 text-[color:var(--primary-text)]" /> : null}
             </button>
           ))}
         </div>

@@ -54,7 +54,7 @@ export function PrivacySettingsPage() {
 
       <section className="card space-y-4 p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Eye className="h-4 w-4 text-primary" />
+          <Eye className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('settings.whoSeesYou')}
         </h2>
         <Select
@@ -127,7 +127,7 @@ export function PrivacySettingsPage() {
 
       <section className="card space-y-2 p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Radio className="h-4 w-4 text-primary" />
+          <Radio className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('settings.activitySection')}
         </h2>
         <Switch
@@ -142,7 +142,7 @@ export function PrivacySettingsPage() {
 
       <section className="card space-y-2 p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Mail className="h-4 w-4 text-primary" />
+          <Mail className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('settings.emailSection')}
         </h2>
         <Switch
@@ -157,7 +157,7 @@ export function PrivacySettingsPage() {
 
       <section className="card p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Ban className="h-4 w-4 text-primary" />
+          <Ban className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('settings.blockedSection')}
         </h2>
         <div className="mt-2 space-y-2">

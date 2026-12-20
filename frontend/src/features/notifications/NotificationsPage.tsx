@@ -183,11 +183,11 @@ export function NotificationsPage() {
                           {item.actor ? (
                             <Avatar src={item.actor.avatar_url} name={item.actor.display_name} size="md" />
                           ) : (
-                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-primary">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-[color:var(--primary-text)]">
                               <Icon className="h-4 w-4" />
                             </span>
                           )}
-                          <span className="absolute -end-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-[color:var(--surface)] text-primary ring-1 ring-[color:var(--border)]">
+                          <span className="absolute -end-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-[color:var(--surface)] text-[color:var(--primary-text)] ring-1 ring-[color:var(--border)]">
                             <Icon className="h-3 w-3" />
                           </span>
                         </span>

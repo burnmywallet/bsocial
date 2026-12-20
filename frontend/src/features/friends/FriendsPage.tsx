@@ -58,7 +58,7 @@ export function FriendsPage() {
 
       <section className="card p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <UserPlus className="h-4 w-4 text-primary" />
+          <UserPlus className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('friends.incoming')}
         </h2>
         <div className="mt-3 divide-y">
@@ -91,7 +91,7 @@ export function FriendsPage() {
 
       <section className="card p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Users className="h-4 w-4 text-primary" />
+          <Users className="h-4 w-4 text-[color:var(--primary-text)]" />
           {t('friends.list')}
         </h2>
         <div className="mt-3 divide-y">

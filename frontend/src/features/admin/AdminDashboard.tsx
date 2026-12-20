@@ -116,7 +116,7 @@ export function AdminOverview() {
 
       <section className="grid gap-2 sm:grid-cols-3">
         <Link to="/moderation" className="card flex items-center gap-3 p-4 hover:bg-surface-2">
-          <Flag className="h-5 w-5 text-[color:var(--primary)]" />
+          <Flag className="h-5 w-5 text-[color:var(--primary-text)]" />
           <span>
             <span className="block text-sm font-semibold">{t('admin.openReports')}</span>
             <span className="text-xs text-muted">
@@ -125,7 +125,7 @@ export function AdminOverview() {
           </span>
         </Link>
         <div className="card flex items-center gap-3 p-4">
-          <ShieldAlert className="h-5 w-5 text-[color:var(--primary)]" />
+          <ShieldAlert className="h-5 w-5 text-[color:var(--primary-text)]" />
           <span>
             <span className="block text-sm font-semibold">{t('admin.suspendedUsers')}</span>
             <span className="text-xs text-muted">
@@ -134,7 +134,7 @@ export function AdminOverview() {
           </span>
         </div>
         <div className="card flex items-center gap-3 p-4">
-          <HardDrive className="h-5 w-5 text-[color:var(--primary)]" />
+          <HardDrive className="h-5 w-5 text-[color:var(--primary-text)]" />
           <span>
             <span className="block text-sm font-semibold">{t('admin.mediaFiles')}</span>
             <span className="text-xs text-muted">{formatNumber(data.media_files)}</span>

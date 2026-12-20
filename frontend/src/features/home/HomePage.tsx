@@ -94,7 +94,7 @@ export function HomePage() {
               to={stat.href}
               className="flex items-center gap-3 rounded-xl px-2 py-1 hover:bg-surface-2"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-2 text-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-2 text-[color:var(--primary-text)]">
                 {stat.icon}
               </span>
               <span>
@@ -113,7 +113,7 @@ export function HomePage() {
           <div className="card p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">{t('home.profileCompletion')}</h2>
-              <span className="text-sm font-semibold text-primary">{completion}%</span>
+              <span className="text-sm font-semibold text-[color:var(--primary-text)]">{completion}%</span>
             </div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-2">
               <div className="h-full rounded-full" style={{ width: `${completion}%`, background: 'var(--gradient)' }} />
@@ -162,7 +162,7 @@ export function HomePage() {
         <section className="space-y-4">
           <div className="card p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <UserPlus className="h-4 w-4 text-primary" />
+              <UserPlus className="h-4 w-4 text-[color:var(--primary-text)]" />
               {t('profile.requestsTitle')}
             </h2>
             <div className="mt-2 space-y-2">
@@ -204,7 +204,7 @@ export function HomePage() {
 
           <div className="card p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <CalendarCheck className="h-4 w-4 text-primary" />
+              <CalendarCheck className="h-4 w-4 text-[color:var(--primary-text)]" />
               {t('home.recentActivity')}
             </h2>
             <ul className="mt-3 space-y-2">

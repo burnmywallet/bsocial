@@ -86,7 +86,7 @@ export function LandingPage() {
 
       <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pb-12 pt-6 lg:grid-cols-[0.95fr_1.05fr]">
         <div>
-          <p className="chip mb-5 border-transparent bg-[color:var(--primary)]/12 text-[color:var(--primary)]">
+          <p className="chip mb-5 border-transparent bg-[color:var(--primary)]/12 text-[color:var(--primary-text)]">
             <Sparkles className="h-3.5 w-3.5" />
             {t('landing.badge')}
           </p>
@@ -143,7 +143,7 @@ export function LandingPage() {
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {features.map((feature) => (
             <article key={feature.title} className="card p-5">
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2 text-primary">
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2 text-[color:var(--primary-text)]">
                 {feature.icon}
               </div>
               <h3 className="text-sm font-semibold">{feature.title}</h3>
@@ -162,7 +162,7 @@ export function LandingPage() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--primary)] text-xs font-bold text-white">
                   {index + 1}
                 </span>
-                <span className="text-primary">{step.icon}</span>
+                <span className="text-[color:var(--primary-text)]">{step.icon}</span>
               </div>
               <h3 className="mt-3 text-sm font-semibold">{step.title}</h3>
               <p className="mt-1 text-xs leading-relaxed text-muted">{step.body}</p>
@@ -175,7 +175,7 @@ export function LandingPage() {
         <div className="card grid gap-6 p-6 sm:grid-cols-[1fr_1.2fr] sm:items-center">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Lock className="h-4 w-4 text-primary" />
+              <Lock className="h-4 w-4 text-[color:var(--primary-text)]" />
               {t('landing.securityTitle')}
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-muted">{t('landing.securityBody')}</p>
@@ -183,7 +183,7 @@ export function LandingPage() {
           <ul className="space-y-2">
             {promises.map((promise) => (
               <li key={promise} className="flex items-start gap-2 text-xs">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--primary)]" />
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--primary-text)]" />
                 <span>{promise}</span>
               </li>
             ))}
