@@ -130,6 +130,11 @@ class UserSettings(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     theme: Mapped[ThemeName] = mapped_column(
         enum_column(ThemeName, "theme_name"), default=ThemeName.BSOCIAL_DARK, nullable=False
     )
+    # The look of the shell, kept on the account so it follows the person to any device:
+    # auto follows the platform, material and ios are explicit choices.
+    platform_theme: Mapped[str] = mapped_column(String(16), default="auto", nullable=False)
+    # comfortable | compact: how much room each row and card takes.
+    density: Mapped[str] = mapped_column(String(16), default="comfortable", nullable=False)
     reduced_motion: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     email_notifications: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     who_can_follow: Mapped[str] = mapped_column(String(20), default="everyone", nullable=False)
