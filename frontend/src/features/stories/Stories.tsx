@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Play, Plus } from 'lucide-react';
+import { Play, Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
-import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { Story, StoryTrayItem } from '@/lib/types';
 import { StoryComposer } from './StoryComposer';
+import { StoryViewer } from './StoryViewer';
+import { storyBackground } from './storyBackground';
 
 /**
  * One tile in the story tray.
@@ -62,7 +61,7 @@ function StoryTile({
         ) : (
           <span
             className="flex h-full w-full items-center justify-center overflow-hidden p-1.5 text-center text-[10px] leading-tight text-white"
-            style={{ background: first?.background ?? page?.accent ?? 'var(--gradient)' }}
+            style={{ background: storyBackground(first?.background, page?.accent) }}
           >
             <span className="line-clamp-4" dir="auto">
               {first?.body ?? ''}
@@ -169,67 +168,16 @@ export function Stories() {
         {items.length === 0 ? <p className="self-center text-xs text-muted">{t('stories.empty')}</p> : null}
       </div>
 
-      <Modal open={Boolean(current)} onClose={() => setOpen(null)} title={open?.author.page?.name ?? open?.author.author?.display_name ?? ''}>
-        {current ? (
-          <div className="space-y-3">
-            <div
-              className="flex max-h-[55vh] min-h-[220px] items-center justify-center overflow-hidden rounded-2xl"
-              style={{ background: current.background ?? open?.author.page?.accent ?? 'var(--gradient)' }}
-            >
-              {current.media ? (
-                current.media.width === null ? (
-                  <video src={current.media.url} controls className="max-h-[55vh] w-full" />
-                ) : (
-                  <img src={current.media.url} alt="" className="max-h-[55vh] w-full object-contain" />
-                )
-              ) : (
-                <p className="p-6 text-center text-lg font-semibold text-white">{current.body}</p>
-              )}
-            </div>
-            {current.media && current.body ? <p className="text-sm">{current.body}</p> : null}
-            {open?.author.page ? (
-              <Link to={`/pages/${open.author.page.slug}`} className="link text-xs">
-                {t('stories.visitPage', { name: open.author.page.name })}
-              </Link>
-            ) : null}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">
-                {current.can_delete ? t('stories.viewers', { count: current.view_count }) : null}
-              </span>
-              <div className="flex items-center gap-1">
-                {/* `can_delete` is the server's own answer, so a page's follower is never
-                    offered a button the server would refuse. */}
-                {current.can_delete ? (
-                  <Button size="sm" variant="ghost" onClick={() => remove.mutate(current.id)}>
-                    {t('stories.delete')}
-                  </Button>
-                ) : null}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={open!.index === 0}
-                  onClick={() => setOpen({ author: open!.author, index: open!.index - 1 })}
-                >
-                  <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={open!.index >= open!.author.stories.length - 1}
-                  onClick={() => {
-                    const next = open!.index + 1;
-                    setOpen({ author: open!.author, index: next });
-                    const story = open!.author.stories[next];
-                    if (story && !story.seen) markSeen.mutate(story.id);
-                  }}
-                >
-                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </Modal>
+      {current && open ? (
+        <StoryViewer
+          tray={open.author}
+          index={open.index}
+          onIndex={(next) => setOpen({ author: open.author, index: next })}
+          onClose={() => setOpen(null)}
+          onSeen={(id) => markSeen.mutate(id)}
+          onDelete={(id) => remove.mutate(id)}
+        />
+      ) : null}
 
       <StoryComposer
         open={creating}

@@ -7,6 +7,48 @@ import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
 import { CommentReaction } from './CommentReaction';
+import { useContextMenu, useLongPress } from '@/components/ui/ContextMenu';
+import { useCommentCommands } from '@/features/menus/entityMenus';
+import type { Comment as PostComment } from '@/lib/types';
+
+/**
+ * The long-press target around one comment.
+ *
+ * It is its own component because the menu hook belongs to a single comment: a hook
+ * cannot be called inside the list's map.
+ */
+function CommentMenuTarget({
+  comment,
+  onRemoved,
+  children,
+}: {
+  comment: PostComment;
+  onRemoved: () => void;
+  children: React.ReactNode;
+}) {
+  const contextMenu = useContextMenu();
+  const commands = useCommentCommands(comment, { onRemoved });
+  const press = useLongPress(({ x, y }) =>
+    contextMenu.open({ groups: commands, x, y, title: comment.author.display_name }),
+  );
+  // The press stops at the comment: the post card around it has its own long-press menu,
+  // and letting the event bubble opened the post's commands instead of the comment's.
+  return (
+    <div
+      {...press}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        press.onPointerDown(event as unknown as React.PointerEvent);
+      }}
+      onContextMenu={(event) => {
+        event.stopPropagation();
+        press.onContextMenu(event as unknown as React.MouseEvent);
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function CommentThread({ postId, avatarUrl, displayName }: { postId: string; avatarUrl: string | null; displayName: string }) {
   const { t, formatDateTime } = useI18n();
@@ -52,6 +94,7 @@ export function CommentThread({ postId, avatarUrl, displayName }: { postId: stri
       <ul className="space-y-3">
         {roots.map((comment) => (
           <li key={comment.id} className="space-y-2">
+            <CommentMenuTarget comment={comment} onRemoved={() => remove.mutate(comment.id)}>
             <div className="flex gap-2">
               <Avatar src={comment.author.avatar_url} name={comment.author.display_name} size="sm" />
               <div className="min-w-0 flex-1">
@@ -78,6 +121,7 @@ export function CommentThread({ postId, avatarUrl, displayName }: { postId: stri
                 </div>
               </div>
             </div>
+            </CommentMenuTarget>
             {repliesOf(comment.id).map((reply) => (
               <div key={reply.id} className="ms-8 flex gap-2">
                 <Avatar src={reply.author.avatar_url} name={reply.author.display_name} size="sm" />

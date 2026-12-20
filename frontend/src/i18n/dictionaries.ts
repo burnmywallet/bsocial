@@ -518,6 +518,7 @@ export const dictionaries = {
     },
     stories: {
       title: 'Stories',
+      next: 'Next story',
       visitPage: 'Open {name}',
       yourStory: 'Your story',
       add: 'Add to story',
@@ -706,6 +707,12 @@ export const dictionaries = {
       account: 'Account & security',
       appearance: 'Appearance',
       notifications: 'Notifications',
+      densityLabel: 'Density',
+      densityHint: 'How much air the screens keep between things.',
+      density: {
+        comfortable: 'Comfortable',
+        compact: 'Compact',
+      },
       platformLabel: 'Platform look',
       platformHint: 'Draw the app the way this phone draws its own apps, or pick one.',
       platform: {
@@ -1435,6 +1442,7 @@ export const dictionaries = {
     },
     stories: {
       title: 'الستوريز',
+      next: 'القصة اللي بعدها',
       visitPage: 'افتح {name}',
       yourStory: 'ستوريك',
       add: 'ضيف ستوري',
@@ -1632,6 +1640,12 @@ export const dictionaries = {
       account: 'الحساب والأمان',
       appearance: 'المظهر',
       notifications: 'الإشعارات',
+      densityLabel: 'الكثافة',
+      densityHint: 'قد إيه مساحة فاضية بين العناصر.',
+      density: {
+        comfortable: 'مريحة',
+        compact: 'مضغوطة',
+      },
       platformLabel: 'شكل المنصة',
       platformHint: 'خلي التطبيق بشكل تليفونك، أو اختار الشكل بنفسك.',
       platform: {

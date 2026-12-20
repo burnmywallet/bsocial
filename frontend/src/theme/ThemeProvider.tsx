@@ -8,8 +8,13 @@ export const PLATFORMS = ['auto', 'material', 'ios'] as const;
 export type PlatformChoice = (typeof PLATFORMS)[number];
 export type Platform = Exclude<PlatformChoice, 'auto'>;
 
+export const DENSITIES = ['comfortable', 'compact'] as const;
+export type Density = (typeof DENSITIES)[number];
+
 interface ThemeValue {
   theme: ThemeName;
+  density: Density;
+  setDensity: (density: Density) => void;
   platform: PlatformChoice;
   /** What the skins are actually drawn as: `auto` resolved against the device. */
   resolvedPlatform: Platform;
@@ -42,6 +47,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>('bsocial-dark');
   const [platform, setPlatformState] = useState<PlatformChoice>('auto');
   const [reducedMotion, setReducedMotionState] = useState<boolean>(false);
+  const [density, setDensityState] = useState<Density>('comfortable');
 
   const resolvedPlatform: Platform = platform === 'auto' ? detectPlatform() : platform;
 
@@ -58,13 +64,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.reducedMotion = String(reducedMotion);
   }, [reducedMotion]);
 
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+  }, [density]);
+
   const setTheme = useCallback((next: ThemeName) => setThemeState(next), []);
   const setPlatform = useCallback((next: PlatformChoice) => setPlatformState(next), []);
   const setReducedMotion = useCallback((next: boolean) => setReducedMotionState(next), []);
+  const setDensity = useCallback((next: Density) => setDensityState(next), []);
 
   const value = useMemo<ThemeValue>(
-    () => ({ theme, platform, resolvedPlatform, reducedMotion, setTheme, setPlatform, setReducedMotion }),
-    [theme, platform, resolvedPlatform, reducedMotion, setTheme, setPlatform, setReducedMotion],
+    () => ({
+      theme,
+      density,
+      platform,
+      resolvedPlatform,
+      reducedMotion,
+      setTheme,
+      setDensity,
+      setPlatform,
+      setReducedMotion,
+    }),
+    [theme, density, platform, resolvedPlatform, reducedMotion, setTheme, setDensity, setPlatform, setReducedMotion],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

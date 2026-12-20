@@ -25,7 +25,7 @@ import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
 import { useReport } from '@/features/moderation/ReportProvider';
 import type { MenuGroup } from '@/components/ui/ContextMenu';
-import type { Group, Post, Reel, SocialPage, UserCard } from '@/lib/types';
+import type { Comment, Group, Post, Reel, SocialPage, UserCard } from '@/lib/types';
 
 /** Copying has to work on a phone and on a plain-http page, where the async API is absent. */
 function copyText(value: string): boolean {
@@ -462,6 +462,60 @@ export function useReelCommands(reel: Reel, options: { muted: boolean; onToggleM
           icon: <MessageSquarePlus className="h-4 w-4" />,
           onSelect: () => toast.push(t('menu.noted'), 'info'),
         },
+      ],
+    },
+  ] as MenuGroup[];
+}
+
+export function useCommentCommands(comment: Comment, options: { onRemoved?: (id: string) => void } = {}) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const report = useReport();
+  const queryClient = useQueryClient();
+
+  return [
+    {
+      commands: [
+        {
+          id: 'copy',
+          label: t('menu.copyText'),
+          icon: <Copy className="h-4 w-4" />,
+          onSelect: () => {
+            copyText(comment.body);
+            toast.push(t('menu.copied'), 'success');
+          },
+        },
+      ],
+    },
+    {
+      label: t('menu.actionsGroup'),
+      commands: [
+        {
+          id: 'report',
+          label: t('reports.report'),
+          icon: <Flag className="h-4 w-4" />,
+          onSelect: () => report({ targetType: 'comment', targetId: comment.id, label: comment.author.display_name }),
+        },
+        ...(comment.can_delete
+          ? [
+              {
+                id: 'delete',
+                label: t('common.delete'),
+                icon: <Trash2 className="h-4 w-4" />,
+                tone: 'danger' as const,
+                onSelect: async () => {
+                  try {
+                    await api.content.removeComment(comment.id);
+                    options.onRemoved?.(comment.id);
+                    void queryClient.invalidateQueries({ queryKey: ['comments'] });
+                    toast.push(t('feed.commentDeleted'), 'success');
+                  } catch {
+                    toast.push(t('common.error'), 'error');
+                  }
+                },
+              },
+            ]
+          : []),
       ],
     },
   ] as MenuGroup[];
