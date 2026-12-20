@@ -355,6 +355,45 @@ def test_comment_reactions(client, user, second_user):
     assert listing["items"][0]["my_reaction"] == "like"
 
 
+def test_comment_reactions_are_tallied_per_kind(client, user, second_user):
+    post = _post(client, user)
+    comment = client.post(
+        f"/api/v1/posts/{post['id']}/comments", json={"body": "hey"}, headers=auth_headers(user["access_token"])
+    ).json()
+    second = auth_headers(second_user["access_token"])
+    third = register_user(client)
+    third_headers = auth_headers(third["access_token"])
+
+    client.put(f"/api/v1/comments/{comment['id']}/reaction", json={"kind": "love"}, headers=second)
+    summary = client.put(
+        f"/api/v1/comments/{comment['id']}/reaction", json={"kind": "love"}, headers=third_headers
+    ).json()
+    assert summary["reaction_counts"] == {"love": 2}
+    assert summary["reaction_count"] == 2
+
+    # A different kind is its own tally, and changing a reaction moves it.
+    summary = client.put(
+        f"/api/v1/comments/{comment['id']}/reaction", json={"kind": "haha"}, headers=third_headers
+    ).json()
+    assert summary["reaction_counts"] == {"love": 1, "haha": 1}
+    assert summary["reaction_count"] == 2
+
+    # The comment listing carries the tallies and the viewer's own pick, so a thread
+    # renders without a request per comment.
+    listing = client.get(f"/api/v1/posts/{post['id']}/comments", headers=second).json()
+    card = listing["items"][0]
+    assert card["reaction_counts"] == {"love": 1, "haha": 1}
+    assert card["reaction_count"] == 2
+    assert card["my_reaction"] == "love"
+
+    # Comment reactions are their own target: the post's tallies stay untouched.
+    feed = client.get("/api/v1/feed?scope=discover", headers=second).json()
+    post_card = next(item for item in feed["items"] if item["id"] == post["id"])
+    assert post_card["reaction_counts"] == {}
+    assert post_card["reaction_count"] == 0
+    assert post_card["my_reaction"] is None
+
+
 # -------------------------------------------------------------------- save / hide
 def test_save_and_unsave(client, user, second_user):
     post = _post(client, user, visibility="public")

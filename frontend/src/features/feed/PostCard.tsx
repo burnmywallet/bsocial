@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Bookmark, Globe2, Heart, Lock, MessageCircle, Users } from 'lucide-react';
+import { Bookmark, Globe2, Lock, MessageCircle, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
 import type { Post, ReactionKind } from '@/lib/types';
-import { REACTION_GLYPHS, REACTION_KINDS } from './reactions';
+import { ReactionControl, ReactionGlyphs, reactionTotal } from './ReactionControl';
 import { CommentThread } from './CommentThread';
 import { PostOptionsMenu } from './PostOptionsMenu';
 import { LinkPreviewCard } from './LinkPreviewCard';
@@ -125,47 +125,8 @@ export function PostCard({
   const [reactionCounts, setReactionCounts] = useState<Partial<Record<ReactionKind, number>>>(
     post.reaction_counts ?? {},
   );
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [saved, setSaved] = useState(post.saved);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const pickerRef = useRef<HTMLDivElement | null>(null);
-  const firstOptionRef = useRef<HTMLButtonElement | null>(null);
-  const reactionCount = REACTION_KINDS.reduce((total, kind) => total + (reactionCounts[kind] ?? 0), 0);
-
-  const closePicker = () => {
-    setPickerOpen(false);
-    triggerRef.current?.focus();
-  };
-
-  // The picker is a small dialog on the trigger: Escape and a click elsewhere put it
-  // away, and focus goes to the first kind on open and back to the trigger on close,
-  // so keyboard and screen-reader users are never dropped somewhere unexpected.
-  useEffect(() => {
-    if (!pickerOpen) return;
-    firstOptionRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        setPickerOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-    function onPointerDown(event: MouseEvent | TouchEvent) {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (pickerRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
-      setPickerOpen(false);
-      triggerRef.current?.focus();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('touchstart', onPointerDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('touchstart', onPointerDown);
-    };
-  }, [pickerOpen]);
+  const reactionCount = reactionTotal(reactionCounts);
 
   const react = useMutation({
     // Picking the kind you already have takes it back, so one control covers both
@@ -175,8 +136,6 @@ export function PostCard({
     onSuccess: (summary) => {
       setReaction(summary.my_reaction);
       setReactionCounts(summary.reaction_counts ?? {});
-      setPickerOpen(false);
-      triggerRef.current?.focus();
     },
     onError: () => toast.push(t('feed.genericError'), 'error'),
   });
@@ -249,15 +208,7 @@ export function PostCard({
         <div className="mt-3 flex items-center gap-2 text-meta text-muted">
           {reactionCount > 0 ? (
             <span className="inline-flex items-center gap-1">
-              <span className="flex -space-x-1 rtl:space-x-reverse" aria-hidden>
-                {REACTION_KINDS.filter((kind) => (reactionCounts[kind] ?? 0) > 0)
-                  .slice(0, 3)
-                  .map((kind) => (
-                    <span key={kind} className="rounded-full bg-surface-2 px-1 text-[11px] leading-5">
-                      {REACTION_GLYPHS[kind]}
-                    </span>
-                  ))}
-              </span>
+              <ReactionGlyphs counts={reactionCounts} labelled />
               {reactionCount}
               <span className="sr-only">{t('feed.reactionsLabel')}</span>
             </span>
@@ -284,51 +235,11 @@ export function PostCard({
       ) : null}
 
       <footer className="mt-3 flex flex-wrap items-center gap-1 border-t pt-2">
-        <div className="relative">
-          <Button
-            ref={triggerRef}
-            size="sm"
-            variant="ghost"
-            className={cn('gap-1.5', reaction && 'text-[color:var(--primary-text)]')}
-            onClick={() => (pickerOpen ? closePicker() : setPickerOpen(true))}
-            aria-expanded={pickerOpen}
-            aria-label={reaction ? t(`feed.reaction.${reaction}`) : t('feed.react')}
-          >
-            {reaction ? (
-              <span aria-hidden className="text-base leading-none">
-                {REACTION_GLYPHS[reaction]}
-              </span>
-            ) : (
-              <Heart className="h-4 w-4" />
-            )}
-            {reactionCount > 0 ? reactionCount : t('feed.react')}
-          </Button>
-          {pickerOpen ? (
-            <div
-              ref={pickerRef}
-              role="group"
-              aria-label={t('feed.reaction.picker')}
-              className="absolute bottom-full start-0 z-10 mb-1 flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-center gap-1 rounded-xl border bg-surface-2 p-1 shadow-card"
-            >
-              {REACTION_KINDS.map((kind, index) => (
-                <button
-                  key={kind}
-                  ref={index === 0 ? firstOptionRef : undefined}
-                  type="button"
-                  onClick={() => react.mutate(kind)}
-                  aria-label={t(`feed.reaction.${kind}`)}
-                  aria-pressed={reaction === kind}
-                  className={cn(
-                    'flex h-11 w-11 items-center justify-center rounded-lg text-lg leading-none transition-transform hover:scale-105 focus-visible:scale-105',
-                    reaction === kind && 'bg-surface',
-                  )}
-                >
-                  <span aria-hidden>{REACTION_GLYPHS[kind]}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <ReactionControl
+          reaction={reaction}
+          counts={reactionCounts}
+          onPick={(kind) => react.mutateAsync(kind)}
+        />
         <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setOpenComments((open) => !open)}>
           <MessageCircle className="h-4 w-4" />
           {post.comment_count > 0 ? post.comment_count : t('feed.comment')}

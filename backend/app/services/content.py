@@ -575,7 +575,7 @@ def serialize_comments(db: Session, viewer: User | None, comments: list[Comment]
     if not comments:
         return []
     ids = [comment.id for comment in comments]
-    reaction_counts = _counts(db, "comment", ids)
+    reaction_counts = _counts_by_kind(db, "comment", ids)
     my_reactions = _my_reactions(db, viewer, "comment", ids)
     author_ids = {comment.author_id for comment in comments}
     authors = {
@@ -599,7 +599,8 @@ def serialize_comments(db: Session, viewer: User | None, comments: list[Comment]
                 created_at=comment.created_at,
                 edited_at=comment.edited_at,
                 author=cards.get(author.id) if author else None,
-                reaction_count=reaction_counts.get(comment.id, 0),
+                reaction_count=sum(reaction_counts.get(comment.id, {}).values()),
+                reaction_counts=reaction_counts.get(comment.id, {}),
                 my_reaction=my_reactions.get(comment.id),
                 can_edit=owns or is_staff,
                 can_delete=owns or is_staff,

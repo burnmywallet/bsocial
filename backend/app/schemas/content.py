@@ -147,6 +147,9 @@ class CommentOut(BaseModel):
     edited_at: datetime | None
     author: UserCard
     reaction_count: int
+    # Per-kind tallies, so a comment shows what people picked without another
+    # round trip. Only kinds that were used appear.
+    reaction_counts: dict[ReactionKind, int] = Field(default_factory=dict)
     my_reaction: ReactionKind | None
     can_edit: bool
     can_delete: bool

@@ -352,6 +352,8 @@ export const api = {
       rawRequest<{ message: string }>(`/comments/${commentId}`, { method: 'DELETE' }),
     reactToComment: (commentId: string, kind: ReactionKind) =>
       rawRequest<ReactionSummary>(`/comments/${commentId}/reaction`, { method: 'PUT', body: { kind } }),
+    unreactToComment: (commentId: string) =>
+      rawRequest<ReactionSummary>(`/comments/${commentId}/reaction`, { method: 'DELETE' }),
     uploadAttachment: (file: File) => {
       const form = new FormData();
       form.append('file', file);

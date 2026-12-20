@@ -484,6 +484,7 @@ export interface Comment {
   edited_at: string | null;
   author: UserCard;
   reaction_count: number;
+  reaction_counts: Partial<Record<ReactionKind, number>>;
   my_reaction: ReactionKind | null;
   can_edit: boolean;
   can_delete: boolean;
