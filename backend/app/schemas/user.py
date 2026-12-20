@@ -92,6 +92,8 @@ class MeOut(BaseModel):
 class SettingsOut(ORMModel):
     language: Language
     theme: ThemeName
+    platform_theme: str
+    density: str
     reduced_motion: bool
     email_notifications: bool
     who_can_follow: str

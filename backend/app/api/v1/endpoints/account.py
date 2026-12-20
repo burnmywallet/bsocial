@@ -15,6 +15,7 @@ from app.core.rate_limit import enforce
 from app.models import MediaFile
 from app.models.enums import MediaKind
 from app.schemas.common import Message
+from app.schemas.preferences import PreferencesOut, PreferencesUpdate
 from app.schemas.user import (
     DeactivateRequest,
     DeleteAccountRequest,
@@ -26,6 +27,7 @@ from app.schemas.user import (
     UserCard,
 )
 from app.services import media as media_service
+from app.services import preferences as preference_service
 from app.services import profiles as profile_service
 
 router = APIRouter(prefix="/me", tags=["account"])
@@ -167,3 +169,15 @@ def export_account(db: DbSession, user: CurrentUser) -> JSONResponse:
         content=data,
         headers={"content-disposition": f'attachment; filename="bsocial-{user.username}-export.json"'},
     )
+
+
+@router.get("/preferences", response_model=PreferencesOut)
+def my_preferences(db: DbSession, user: CurrentUser) -> PreferencesOut:
+    """How this account wants the app drawn: shell, colours, language, density."""
+    return PreferencesOut(**preference_service.read(preference_service.settings_of(db, user)))
+
+
+@router.patch("/preferences", response_model=PreferencesOut)
+def set_preferences(payload: PreferencesUpdate, db: DbSession, user: CurrentUser) -> PreferencesOut:
+    """Change any subset. What is left out keeps its value."""
+    return PreferencesOut(**preference_service.update(db, user, payload.model_dump(exclude_unset=True)))
