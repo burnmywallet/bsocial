@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import CurrentUser, DbSession, OptionalUser
 from app.core.errors import NotFoundError
+from app.models import Post
 from app.schemas.common import Message
 from app.schemas.content import (
     CommentCreate,
@@ -124,8 +125,15 @@ def repost(post_id: uuid.UUID, db: DbSession, user: CurrentUser) -> PostOut:
 
 @router.delete("/posts/{post_id}/repost", response_model=PostOut)
 def unrepost(post_id: uuid.UUID, db: DbSession, user: CurrentUser) -> PostOut:
-    """Take the post off my profile. The original is untouched."""
-    post = content_service.get_post(db, post_id, user)
+    """Take the post off my profile. The original is untouched.
+
+    A deleted original can still be taken off: the card that says "this was removed" is
+    mine to clear, and needing to see content that no longer exists to remove it would
+    leave the tombstone on the profile for good.
+    """
+    post = db.get(Post, post_id)
+    if post is None:
+        raise NotFoundError("Post not found")
     repost_service.remove(db, user, post)
     return content_service.serialize_posts(db, user, [post])[0]
 

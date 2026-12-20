@@ -561,31 +561,35 @@ def serialize_posts(
     for post in posts:
         author = authors.get(post.content.author_id)
         content = post.content
+        gone = content.deleted_at is not None
         out.append(
             PostOut(
                 id=post.id,
-                body=post.body,
-                background=post.background,
-                link_url=post.link_url,
-                location=post.location,
+                # A deleted original is served as a tombstone: the entry keeps its place on
+                # the profile and loses everything that belonged to the content.
+                body="" if gone else post.body,
+                background=None if gone else post.background,
+                link_url=None if gone else post.link_url,
+                location=None if gone else post.location,
                 visibility=content.visibility,
                 created_at=content.created_at,
                 edited_at=post.edited_at,
                 author=cards.get(author.id) if author else None,
                 source=sources.get(post.id),
-                media=[_media_out(media) for media in media_by_post.get(post.id, [])],
-                sticker=_sticker_out(post.sticker_id),
-                reaction_count=sum(reaction_counts.get(content.id, {}).values()),
-                reaction_counts=reaction_counts.get(content.id, {}),
-                comment_count=comment_counts.get(content.id, 0),
-                my_reaction=my_reactions.get(content.id),
+                media=[] if gone else [_media_out(media) for media in media_by_post.get(post.id, [])],
+                sticker=None if gone else _sticker_out(post.sticker_id),
+                reaction_count=0 if gone else sum(reaction_counts.get(content.id, {}).values()),
+                reaction_counts={} if gone else reaction_counts.get(content.id, {}),
+                comment_count=0 if gone else comment_counts.get(content.id, 0),
+                my_reaction=None if gone else my_reactions.get(content.id),
                 saved=content.id in saved_ids,
-                can_edit=permissions.can(
+                can_edit=False if gone else permissions.can(
                     db, viewer, permissions.Capability.EDIT, content=content, ctx=ctx
                 ),
-                can_delete=permissions.can(
+                can_delete=False if gone else permissions.can(
                     db, viewer, permissions.Capability.DELETE, content=content, ctx=ctx
                 ),
+                deleted=gone,
                 repost_count=repost_counts.get(post.id, 0),
                 reposted=post.id in my_reposts,
                 reposted_by=cards.get(reposter.id) if reposter is not None and (reposts or {}).get(post.id) else None,

@@ -60,6 +60,7 @@ const post: Post = {
   can_delete: true,
   repost_count: 0,
   reposted: false,
+  deleted: false,
 };
 
 function wrap(node: React.ReactNode) {

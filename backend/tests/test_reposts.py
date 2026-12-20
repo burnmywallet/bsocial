@@ -111,17 +111,41 @@ def test_carrying_your_own_post_does_not_list_it_twice(client, user):
     assert items[0]["reposted_by"] is None
 
 
-def test_deleting_the_original_takes_the_repost_off_the_profile(client, user, second_user, db):
+def test_a_deleted_original_stays_on_the_profile_as_a_tombstone(client, user, second_user, db):
     post = _post(client, second_user, "Gone tomorrow")
     _repost(client, user, post["id"])
 
     deleted = client.delete(f"/api/v1/posts/{post['id']}", headers=auth_headers(second_user["access_token"]))
     assert deleted.status_code == 200, deleted.text
 
-    # The profile never shows a card that cannot open...
-    assert _profile(client, user)["items"] == []
-    # ...and the count on the (now gone) post is not served as if it still existed.
+    items = _profile(client, user)["items"]
+    # The place it took stays; everything that belonged to the content does not.
+    assert len(items) == 1
+    tombstone = items[0]
+    assert tombstone["deleted"] is True
+    assert tombstone["body"] == ""
+    assert tombstone["media"] == []
+    assert tombstone["reaction_count"] == 0
+    assert tombstone["comment_count"] == 0
+    assert tombstone["repost_count"] == 0
+    assert tombstone["can_edit"] is False
+    assert tombstone["can_delete"] is False
+    # Who carried it, and when, is still on the entry.
+    assert tombstone["reposted_by"]["username"] == user["user"]["username"]
+    assert tombstone["reposted_at"] is not None
+    # The row is still there, and the tombstone can still be cleared.
     assert db.query(Repost).filter(Repost.post_id == uuid.UUID(post["id"])).count() == 1
+    cleared = _unrepost(client, user, post["id"])
+    assert cleared.status_code == 200, cleared.text
+    assert _profile(client, user)["items"] == []
+
+
+def test_a_deleted_post_of_my_own_is_not_on_my_profile(client, user):
+    post = _post(client, user, "Mine, then gone")
+    client.delete(f"/api/v1/posts/{post['id']}", headers=auth_headers(user["access_token"]))
+
+    # A tombstone is only for what somebody carried: your own deleted post simply leaves.
+    assert _profile(client, user)["items"] == []
 
 
 def test_a_post_you_cannot_see_cannot_be_carried(client, user, second_user):

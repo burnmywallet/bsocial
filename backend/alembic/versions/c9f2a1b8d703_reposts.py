@@ -8,7 +8,7 @@ Rolling this back drops the reposts: everybody's profile goes back to holding on
 they wrote, and the rows are gone for good.
 
 Revision ID: c9f2a1b8d703
-Revises: b7e1c3d5a902
+Revises: d2a4f6b8c015
 Create Date: 2026-12-20
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = 'c9f2a1b8d703'
-down_revision = 'b7e1c3d5a902'
+down_revision = 'd2a4f6b8c015'
 branch_labels = None
 depends_on = None
 
