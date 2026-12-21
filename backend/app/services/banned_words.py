@@ -7,12 +7,76 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import AppError, NotFoundError
+from app.core.errors import AppError, NotFoundError, ValidationError
 from app.models import BannedWord, User
-from app.services import moderation_text
+from app.services import audit, moderation_text
 
 ACTIONS = ("block", "warn", "review")
 LANGUAGES = ("ar", "en", "any")
+
+
+def enforce(
+    db: Session,
+    *,
+    actor: User | None,
+    text: str | None,
+    field: str,
+    target_type: str | None = None,
+    target_id: uuid.UUID | None = None,
+) -> None:
+    """Run one field through the list and apply its rule.
+
+    block refuses the write with a sentence about that field. review lets it through and
+    puts it in the moderation queue, so a person decides rather than a list. warn lets it
+    through and records what matched - the person is not told yet, which is the one part of
+    the warn rule that is still missing.
+    """
+    from app.models import Report
+    from app.models.enums import ReportReason, ReportStatus
+
+    if not text:
+        return
+    match = check(db, text)
+    if match is None:
+        return
+    if match.action == "block":
+        raise ValidationError(f"Your {field} contains a word that is not allowed here")
+    audit.record(
+        db,
+        action="content.word.flagged",
+        actor_id=actor.id if actor is not None else None,
+        target_type=target_type or field,
+        target_id=target_id,
+        metadata={"word": match.word, "action": match.action, "field": field},
+    )
+    # A queue entry has to point at something that exists. The caller passes the row once it
+    # has one; a write that never produced a row (a refused registration) leaves the match
+    # in the audit trail only.
+    if match.action == "review" and actor is not None and target_id is not None:
+        db.add(
+            Report(
+                reporter_id=actor.id,
+                target_type=target_type or "user",
+                target_id=target_id,
+                reason=ReportReason.OTHER,
+                details=f"banned word: {match.word}",
+                excerpt=text[:500],
+                status=ReportStatus.OPEN,
+            )
+        )
+        db.flush()
+
+
+def queue_for_review(
+    db: Session,
+    *,
+    actor: User,
+    text: str,
+    target_type: str,
+    target_id: uuid.UUID,
+) -> None:
+    """Put a row that already exists in the queue when the list asked for a look."""
+    enforce(db, actor=actor, text=text, field="text", target_type=target_type, target_id=target_id)
 
 
 def rules(db: Session) -> list[moderation_text.Rule]:

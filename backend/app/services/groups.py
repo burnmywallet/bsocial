@@ -118,6 +118,10 @@ def create_group(
     cleaned_name = name.strip()
     if not 2 <= len(cleaned_name) <= MAX_NAME:
         raise ValidationError(f"A group name needs 2 to {MAX_NAME} characters")
+    from app.services import banned_words as word_service
+
+    word_service.enforce(db, actor=owner, text=cleaned_name, field="group name")
+    word_service.enforce(db, actor=owner, text=description, field="group description")
     if description and len(description) > MAX_DESCRIPTION:
         raise ValidationError(f"Descriptions must be {MAX_DESCRIPTION} characters or fewer")
     if rules and len(rules) > MAX_RULES:

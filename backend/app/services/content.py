@@ -66,25 +66,21 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
 
 # ----------------------------------------------------------------------------- posts
 def _word_filter(db: Session, author: User, text: str) -> None:
-    """Refuse what the owner blocked, and note what needs a look.
+    """Run a post or a comment body through the owner's word list.
 
     The list is empty until the owner fills it, so this costs one query on a write and
     changes nothing for anybody until a rule exists.
     """
     from app.services import banned_words as word_service
 
-    match = word_service.check(db, text)
-    if match is None:
-        return
-    if match.action == "block":
-        raise ValidationError("This text contains a word that is not allowed here")
-    audit.record(
-        db,
-        action="content.word.flagged",
-        actor_id=author.id,
-        target_type="text",
-        metadata={"word": match.word, "action": match.action, "found": match.found},
-    )
+    word_service.enforce(db, actor=author, text=text, field="text")
+
+
+def _queue_review(db: Session, author: User, text: str, *, target_type: str, target_id) -> None:
+    """After the row exists, let a review rule put it in the moderation queue."""
+    from app.services import banned_words as word_service
+
+    word_service.queue_for_review(db, actor=author, text=text, target_type=target_type, target_id=target_id)
 
 
 def create_post(db: Session, author: User, payload: PostCreate) -> Post:
@@ -131,6 +127,7 @@ def create_post(db: Session, author: User, payload: PostCreate) -> Post:
         db.add(PostMedia(post_id=post.id, media_id=media.id, position=position))
     db.flush()
     audit.record(db, action="content.post_created", actor_id=author.id, target_type="post", target_id=post.id)
+    _queue_review(db, author, payload.body, target_type="post", target_id=post.id)
     return post
 
 
@@ -329,6 +326,7 @@ def add_content_comment(db: Session, user: User, content: Content, body: str, pa
     db.add(comment)
     db.flush()
     audit.record(db, action="content.comment_created", actor_id=user.id, target_type="comment", target_id=comment.id)
+    _queue_review(db, user, body, target_type="comment", target_id=comment.id)
     _notify_comment(db, user, content, comment, parent_id, target_type=target_type, target_id=target_id)
     return comment
 

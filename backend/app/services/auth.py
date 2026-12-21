@@ -97,6 +97,13 @@ def register(db: Session, *, email_address: str, username: str, display_name: st
         raise ConflictError("An account with this email already exists")
     if get_user_by_username(db, username):
         raise ConflictError("This username is taken")
+    # The name and the handle are words people read, so they answer to the owner's list
+    # like anything else that gets published. There is no account yet, so a match is
+    # recorded against the attempt rather than against a person.
+    from app.services import banned_words as word_service
+
+    word_service.enforce(db, actor=None, text=display_name, field="display name")
+    word_service.enforce(db, actor=None, text=username, field="username")
     password_hash = hash_password(password)
     user = User(email=email_address, username=username, password_hash=password_hash, role=UserRole.USER)
     user.profile = Profile(display_name=display_name)

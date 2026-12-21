@@ -215,3 +215,97 @@ def test_a_warn_rule_allows_the_post_and_leaves_a_trace(client, user, db):
     assert allowed.status_code == 201, allowed.text
     actions = {row.action for row in db.query(AuditLog).filter(AuditLog.actor_id == uuid.UUID(user["user"]["id"]))}
     assert "content.word.flagged" in actions
+
+
+# ------------------------------------------------------------------ the other surfaces
+def test_a_blocked_word_refuses_a_display_name_at_registration(client, user, db):
+    _owner(db, user)
+    _add(client, user, "rude", action="block", language="en")
+
+    refused = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "rude-name@example.com",
+            "username": "rudename",
+            "display_name": "rude person",
+            "password": "Str0ngPassw0rd!",
+        },
+    )
+    assert refused.status_code == 422
+    assert "display name" in refused.text
+
+
+def test_a_blocked_word_refuses_a_username_at_registration(client, user, db):
+    _owner(db, user)
+    _add(client, user, "cheat", action="block", language="en")
+
+    refused = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "cheat-name@example.com",
+            "username": "cheat",
+            "display_name": "A Person",
+            "password": "Str0ngPassw0rd!",
+        },
+    )
+    assert refused.status_code == 422
+    assert "username" in refused.text
+
+
+def test_a_blocked_word_refuses_a_bio(client, user, db):
+    _owner(db, user)
+    _add(client, user, "scam", action="block", language="en")
+
+    refused = client.patch(
+        "/api/v1/me/profile", json={"bio": "this is a scam"}, headers=auth_headers(user["access_token"])
+    )
+    assert refused.status_code == 422
+    assert "bio" in refused.text
+
+    allowed = client.patch(
+        "/api/v1/me/profile", json={"bio": "bread and coffee"}, headers=auth_headers(user["access_token"])
+    )
+    assert allowed.status_code == 200, allowed.text
+
+
+def test_a_blocked_word_refuses_a_page_name(client, user, db):
+    _owner(db, user)
+    _add(client, user, "forbidden", action="block", language="en")
+
+    refused = client.post(
+        "/api/v1/pages",
+        json={"name": "forbidden bakery", "category": "business"},
+        headers=auth_headers(user["access_token"]),
+    )
+    assert refused.status_code == 422
+    assert "page name" in refused.text
+
+
+def test_a_blocked_word_refuses_a_group_name(client, user, db):
+    _owner(db, user)
+    _add(client, user, "forbidden", action="block", language="en")
+
+    refused = client.post(
+        "/api/v1/groups",
+        json={"name": "forbidden runners", "privacy": "public"},
+        headers=auth_headers(user["access_token"]),
+    )
+    assert refused.status_code == 422
+    assert "group name" in refused.text
+
+
+def test_a_review_rule_puts_the_post_in_the_moderation_queue(client, user, db):
+    from app.models import Report
+
+    _owner(db, user)
+    _add(client, user, "iffy", action="review", language="en")
+
+    allowed = client.post(
+        "/api/v1/posts", json={"body": "an iffy sentence"}, headers=auth_headers(user["access_token"])
+    )
+    assert allowed.status_code == 201, allowed.text
+
+    queued = db.query(Report).filter(Report.details.like("banned word:%")).all()
+    assert len(queued) == 1
+    assert queued[0].target_id == uuid.UUID(allowed.json()["id"])
+    assert "iffy" in (queued[0].details or "")
