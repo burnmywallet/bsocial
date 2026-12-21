@@ -20,13 +20,17 @@ down_revision = "38bca0238587"
 branch_labels = None
 depends_on = None
 
-CONSTRAINT = op.f("ck_posts_post_body_not_empty")
+# The constraint's real name, resolved where alembic has already established its operations
+# proxy. Calling op.f() at module level looks harmless and is not: alembic imports every
+# migration file just to read its revision, and `alembic heads` (and any command that builds
+# the revision map) dies with "the proxy object has not yet been established".
+CONSTRAINT = "ck_posts_post_body_not_empty"
 
 
 def upgrade() -> None:
     op.add_column("posts", sa.Column("sticker_id", sa.String(length=64), nullable=True))
-    op.drop_constraint(CONSTRAINT, "posts", type_="check")
-    op.create_check_constraint(CONSTRAINT, "posts", "length(body) > 0 OR sticker_id IS NOT NULL")
+    op.drop_constraint(op.f(CONSTRAINT), "posts", type_="check")
+    op.create_check_constraint(op.f(CONSTRAINT), "posts", "length(body) > 0 OR sticker_id IS NOT NULL")
 
 
 def downgrade() -> None:
@@ -37,7 +41,7 @@ def downgrade() -> None:
     there are any the migration fails with their number so an operator can decide what to
     do with them. The transaction rolls back, so a refused downgrade changes nothing.
     """
-    op.drop_constraint(CONSTRAINT, "posts", type_="check")
+    op.drop_constraint(op.f(CONSTRAINT), "posts", type_="check")
     pending = "SELECT id, content_id FROM posts WHERE length(body) = 0 AND sticker_id IS NOT NULL"
     sticker_only = op.get_bind().execute(
         sa.text(f"SELECT count(*) FROM ({pending}) AS pending")
@@ -51,5 +55,5 @@ def downgrade() -> None:
             "the downgrade again. Nothing was changed. Find them with:\n"
             f"  {pending};"
         )
-    op.create_check_constraint(CONSTRAINT, "posts", "length(body) > 0")
+    op.create_check_constraint(op.f(CONSTRAINT), "posts", "length(body) > 0")
     op.drop_column("posts", "sticker_id")
