@@ -19,6 +19,7 @@ from app.schemas.auth import (
     LoginRequest,
     PasswordChangeRequest,
     PasswordResetRequest,
+    PasswordSetRequest,
     RefreshResponse,
     RegisterRequest,
     SessionOut,
@@ -198,6 +199,15 @@ def reset_password(payload: PasswordResetRequest, request: Request, db: DbSessio
     auth_service.reset_password(db, payload.token, payload.new_password, ip=ip, user_agent=ua)
     db.commit()
     return Message(message="Password updated. Sign in with your new password.")
+
+
+@router.post("/password/set", response_model=Message)
+def set_password(payload: PasswordSetRequest, request: Request, db: DbSession,
+                 user: CurrentUser, session: CurrentSession) -> Message:
+    ip, ua = request_meta(request)
+    auth_service.set_password(db, user, payload.new_password, keep_session_id=session.id, ip=ip, user_agent=ua)
+    db.commit()
+    return Message(message="Password set. You can now sign in with your email and password.")
 
 
 @router.post("/password/change", response_model=Message)

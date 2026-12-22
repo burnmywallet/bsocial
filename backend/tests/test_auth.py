@@ -22,7 +22,11 @@ def test_register_creates_account_and_session(client, db):
     me = client.get("/api/v1/me", headers=auth_headers(body["access_token"]))
     assert me.status_code == 200
     assert me.json()["username"] == "nadia"
-    assert "password" not in me.text and "password_hash" not in me.text
+    # Nothing that could be a secret, and no key that means "the password" itself. The
+    # boolean that says whether one exists is fine to publish; its value is.
+    assert "password" not in me.json()
+    assert "password_hash" not in me.text
+    assert me.json()["has_password"] is True
 
 
 def test_register_rejects_duplicate_email(client, db):

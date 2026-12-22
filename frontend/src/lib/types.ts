@@ -72,6 +72,7 @@ export interface Me {
   status: UserStatus;
   email_verified: boolean;
   two_factor_enabled: boolean;
+  has_password: boolean;
   display_name: string;
   avatar_url: string | null;
   created_at: string;

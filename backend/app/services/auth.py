@@ -27,6 +27,10 @@ from app.models import Session as UserSession
 from app.models.enums import EmailTokenPurpose, UserRole, UserStatus
 from app.services import audit, email, tokens
 
+# Said wherever a screen asks for a password on an account that has none: an account created
+# through Facebook, before its owner ever set one.
+NO_PASSWORD_MESSAGE = "This account has no password yet. Set one first from your account settings."
+
 MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 15
 
@@ -354,9 +358,30 @@ def reset_password(db: Session, raw_token: str, new_password: str, *, ip: str | 
     return user
 
 
+def set_password(db: Session, user: User, new_password: str, *, keep_session_id: uuid.UUID | None = None,
+                 ip: str | None = None, user_agent: str | None = None) -> None:
+    """Give a password to an account that has never had one, such as a Facebook account.
+
+    The person is already signed in, so no current password is asked for; every other
+    device is signed out, exactly as a password change would do.
+    """
+    if user.has_password:
+        raise ConflictError("This account already has a password. Change it instead.")
+    validate_password_strength(new_password)
+    user.password_hash = hash_password(new_password)
+    user.password_changed_at = utcnow()
+    revoke_all_sessions(db, user, reason="password_set", keep_session_id=keep_session_id)
+    audit.record(db, action="auth.password_set", actor_id=user.id, target_type="user", target_id=user.id,
+                 ip_address=ip, user_agent=user_agent)
+    subject, body = email.password_set_email(user.profile.display_name)
+    email.send_email(db, to=user.email, subject=subject, body=body, meta={"purpose": "password_set"})
+
+
 def change_password(db: Session, user: User, current_password: str, new_password: str, *,
                     keep_session_id: uuid.UUID | None = None, ip: str | None = None,
                     user_agent: str | None = None) -> None:
+    if not user.has_password:
+        raise ConflictError(NO_PASSWORD_MESSAGE)
     if not verify_password(current_password, user.password_hash):
         raise UnauthorizedError("Current password is incorrect")
     if verify_password(new_password, user.password_hash):

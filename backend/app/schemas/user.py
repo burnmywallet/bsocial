@@ -87,6 +87,7 @@ class MeOut(BaseModel):
     status: UserStatus
     email_verified: bool
     two_factor_enabled: bool
+    has_password: bool
     display_name: str
     avatar_url: str | None = None
     created_at: datetime
