@@ -83,6 +83,7 @@ def me_out(db: Session, user: User) -> MeOut:
         status=user.status,
         email_verified=user.email_verified,
         two_factor_enabled=user.two_factor_enabled,
+        has_password=user.has_password,
         display_name=user.profile.display_name,
         avatar_url=(profile.avatar.url if profile.avatar else None),
         created_at=user.created_at,
@@ -643,6 +644,8 @@ def export_data(db: Session, user: User) -> dict:
 def deactivate_account(db: Session, user: User, password: str) -> None:
     from app.services import auth as auth_service
 
+    if not user.has_password:
+        raise ConflictError(auth_service.NO_PASSWORD_MESSAGE)
     if not verify_password(password, user.password_hash):
         raise UnauthorizedError("Password is incorrect")
     user.status = UserStatus.DEACTIVATED
@@ -651,6 +654,10 @@ def deactivate_account(db: Session, user: User, password: str) -> None:
 
 
 def delete_account(db: Session, user: User, password: str, confirm: str) -> None:
+    from app.services import auth as auth_service
+
+    if not user.has_password:
+        raise ConflictError(auth_service.NO_PASSWORD_MESSAGE)
     if not verify_password(password, user.password_hash):
         raise UnauthorizedError("Password is incorrect")
     if confirm.strip().lower() != user.username:

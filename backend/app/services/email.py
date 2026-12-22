@@ -116,6 +116,18 @@ def verification_email(display_name: str, link: str) -> tuple[str, str]:
     return subject, body
 
 
+def password_set_email(display_name: str) -> tuple[str, str]:
+    subject = "A password was added to your Bsocial account"
+    body = (
+        f"Hi {display_name},\n\n"
+        "A password was just added to your account, so you can now sign in with your email and "
+        "that password as well as with Facebook.\n\n"
+        "If this was not you, reset your password right away and review your sessions.\n\n"
+        "— Bsocial, Connect. Share. Belong."
+    )
+    return subject, body
+
+
 def password_reset_email(display_name: str, link: str) -> tuple[str, str]:
     subject = "Reset your Bsocial password"
     body = (

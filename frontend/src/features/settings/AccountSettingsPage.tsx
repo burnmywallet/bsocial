@@ -17,6 +17,9 @@ import { useToast } from '@/components/ui/Toast';
 const passwordSchema = z.object({ current: z.string().min(1), next: z.string().min(10).max(128) });
 type PasswordValues = z.infer<typeof passwordSchema>;
 
+const firstPasswordSchema = z.object({ next: z.string().min(10).max(128) });
+type FirstPasswordValues = z.infer<typeof firstPasswordSchema>;
+
 export function AccountSettingsPage() {
   const { t, formatDateTime } = useI18n();
   const { user, setUser, logout } = useAuth();
@@ -35,6 +38,11 @@ export function AccountSettingsPage() {
   const passwordForm = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { current: '', next: '' },
+  });
+
+  const firstPasswordForm = useForm<FirstPasswordValues>({
+    resolver: zodResolver(firstPasswordSchema),
+    defaultValues: { next: '' },
   });
 
   const revoke = useMutation({
@@ -59,6 +67,18 @@ export function AccountSettingsPage() {
       await api.auth.changePassword(values.current, values.next);
       passwordForm.reset();
       push(t('settings.passwordChanged'), 'success');
+      await queryClient.invalidateQueries({ queryKey: ['sessions'] });
+    } catch (error) {
+      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+    }
+  });
+
+  const setFirstPassword = firstPasswordForm.handleSubmit(async (values) => {
+    try {
+      await api.auth.setPassword(values.next);
+      firstPasswordForm.reset();
+      if (user) setUser({ ...user, has_password: true });
+      push(t('settings.passwordSet'), 'success');
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
     } catch (error) {
       push(error instanceof ApiError ? error.message : t('common.error'), 'error');
@@ -131,8 +151,28 @@ export function AccountSettingsPage() {
       <section className="card p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <KeyRound className="h-4 w-4 text-[color:var(--primary-text)]" />
-          {t('settings.passwordSection')}
+          {user.has_password ? t('settings.passwordSection') : t('settings.setPasswordSection')}
         </h2>
+        {!user.has_password ? (
+          <>
+            <p className="mt-1 text-xs text-muted">{t('settings.setPasswordHint')}</p>
+            <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={setFirstPassword}>
+              <Input
+                label={t('settings.newPassword')}
+                type="password"
+                autoComplete="new-password"
+                hint={t('auth.passwordHint')}
+                error={firstPasswordForm.formState.errors.next ? t('errors.validation') : undefined}
+                {...firstPasswordForm.register('next')}
+              />
+              <div className="sm:col-span-2 flex justify-end">
+                <Button type="submit" loading={firstPasswordForm.formState.isSubmitting}>
+                  {t('settings.setPassword')}
+                </Button>
+              </div>
+            </form>
+          </>
+        ) : (
         <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={changePassword}>
           <Input
             label={t('settings.currentPassword')}
@@ -155,6 +195,7 @@ export function AccountSettingsPage() {
             </Button>
           </div>
         </form>
+        )}
       </section>
 
       <section className="card p-5">
@@ -309,11 +350,12 @@ export function AccountSettingsPage() {
       <section className="card border-[color:var(--danger)]/40 p-5">
         <h2 className="text-sm font-semibold text-[color:var(--danger)]">{t('settings.dangerSection')}</h2>
         <p className="mt-1 text-xs text-muted">{t('settings.deactivateHint')}</p>
+        {!user.has_password ? <p className="mt-1 text-xs text-muted">{t('settings.needPasswordHint')}</p> : null}
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setConfirm('deactivate')}>
+          <Button size="sm" variant="secondary" disabled={!user.has_password} onClick={() => setConfirm('deactivate')}>
             {t('settings.deactivate')}
           </Button>
-          <Button size="sm" variant="danger" onClick={() => setConfirm('delete')}>
+          <Button size="sm" variant="danger" disabled={!user.has_password} onClick={() => setConfirm('delete')}>
             <Trash2 className="h-3.5 w-3.5" />
             {t('settings.deleteAccount')}
           </Button>
