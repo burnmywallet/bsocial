@@ -20,13 +20,16 @@ down_revision = "8f3c1d2a9b47"
 branch_labels = None
 depends_on = None
 
-CONSTRAINT = op.f("ck_messages_message_not_empty")
+# Resolved inside the migration, not at import: alembic imports every migration file to
+# read its revision, and op.f() outside a migration run has no operations proxy to bind to,
+# which is what made `alembic heads` fail.
+CONSTRAINT = "ck_messages_message_not_empty"
 
 
 def upgrade() -> None:
     op.add_column("messages", sa.Column("sticker_id", sa.String(length=64), nullable=True))
     op.create_check_constraint(
-        CONSTRAINT,
+        op.f(CONSTRAINT),
         "messages",
         "length(body) > 0 OR media_id IS NOT NULL OR sticker_id IS NOT NULL",
     )
@@ -38,7 +41,7 @@ def downgrade() -> None:
     The older schema has nowhere to keep a message that is only a sticker, so this counts
     them first and stops with the number, leaving the database untouched.
     """
-    op.drop_constraint(CONSTRAINT, "messages", type_="check")
+    op.drop_constraint(op.f(CONSTRAINT), "messages", type_="check")
     pending = (
         "SELECT id FROM messages "
         "WHERE length(body) = 0 AND media_id IS NULL AND sticker_id IS NOT NULL"
