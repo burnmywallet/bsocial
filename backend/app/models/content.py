@@ -226,6 +226,31 @@ class HiddenPost(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (UniqueConstraint("user_id", "content_id", name="uq_hidden_posts_user_content"),)
 
 
+class Repost(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """A post somebody put on their own profile again.
+
+    The row points at the post, not at a copy of it: a repost is the original post shown
+    in a second place, so editing the original edits both, and the count on the original
+    is the number of people who carried it. One person can carry a post once - that is
+    what the unique constraint says.
+    """
+
+    __tablename__ = "reposts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    post_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("posts.id", ondelete="CASCADE"), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "post_id", name="uq_reposts_user_post"),
+        Index("ix_reposts_user_created", "user_id", "created_at"),
+        Index("ix_reposts_post", "post_id"),
+    )
+
+
 def content_metadata(payload: dict[str, Any] | None) -> dict[str, Any] | None:
     """Small helper kept for future structured content metadata."""
     return payload

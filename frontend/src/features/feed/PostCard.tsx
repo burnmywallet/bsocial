@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Bookmark, Globe2, Lock, MessageCircle, Users } from 'lucide-react';
+import { Bookmark, Globe2, Lock, MessageCircle, Repeat2, Trash2, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { ClickableCard } from '@/components/ui/ClickableCard';
@@ -157,6 +157,21 @@ export function PostCard({
     onError: () => toast.push(t('feed.genericError'), 'error'),
   });
 
+  const [repostCount, setRepostCount] = useState(post.repost_count ?? 0);
+  const [reposted, setReposted] = useState(post.reposted ?? false);
+
+  // One control for both directions: carrying a post and taking it back are the same
+  // decision about the same post.
+  const toggleRepost = useMutation({
+    mutationFn: () => (reposted ? api.content.unrepost(post.id) : api.content.repost(post.id)),
+    onSuccess: (summary) => {
+      setRepostCount(summary.repost_count);
+      setReposted(summary.reposted);
+      void queryClient.invalidateQueries({ queryKey: ['user-posts'] });
+    },
+    onError: () => toast.push(t('feed.genericError'), 'error'),
+  });
+
   const toggleSave = useMutation({
     mutationFn: () => (saved ? api.content.unsave(post.id) : api.content.save(post.id)),
     onSuccess: () => {
@@ -170,6 +185,36 @@ export function PostCard({
 
   const VisibilityIcon = visibilityIcon[post.visibility];
 
+  // A repost whose original was deleted keeps its place on the profile and nothing else:
+  // no text, no media, and nothing to react to. Only the way to clear it stays.
+  if (post.deleted) {
+    return (
+      <article className="card p-4">
+        {post.reposted_by ? (
+          <p className="mb-2 flex items-center gap-1.5 text-meta text-muted">
+            <Repeat2 className="h-3.5 w-3.5" aria-hidden />
+            <span>{t('feed.repostedBy', { name: post.reposted_by.display_name })}</span>
+          </p>
+        ) : null}
+        <div className="mt-1 flex items-center gap-2 rounded-xl border border-dashed p-4 text-sm text-muted">
+          <Trash2 className="h-4 w-4 shrink-0" aria-hidden />
+          <span>{t('feed.contentRemoved')}</span>
+        </div>
+        <footer className="post-action-bar mt-2 border-t pt-2">
+          <button
+            type="button"
+            className="post-action"
+            onClick={() => toggleRepost.mutate()}
+            aria-label={t('feed.repostRemove')}
+          >
+            <Repeat2 className="h-[18px] w-[18px]" />
+            <span>{t('feed.repostRemove')}</span>
+          </button>
+        </footer>
+      </article>
+    );
+  }
+
   return (
     <div {...press}>
     <ClickableCard
@@ -177,6 +222,12 @@ export function PostCard({
       label={`${post.author.display_name}: ${post.body.slice(0, 60)}`}
       className="post-card p-4"
     >
+      {post.reposted_by ? (
+        <p className="relative z-20 mb-2 flex items-center gap-1.5 text-meta text-muted">
+          <Repeat2 className="h-3.5 w-3.5" aria-hidden />
+          <span>{t('feed.repostedBy', { name: post.reposted_by.display_name })}</span>
+        </p>
+      ) : null}
       {/* The identity row, the media and the action row are raised above the card's
           own link, so a profile tap, a video control or a reaction does its own job
           and never opens the post instead. */}
@@ -279,6 +330,16 @@ export function PostCard({
         <button type="button" className="post-action" onClick={() => setOpenComments((open) => !open)}>
           <MessageCircle className="h-[18px] w-[18px]" />
           <span>{t('feed.comment')}</span>
+        </button>
+        <button
+          type="button"
+          className={cn('post-action', reposted && 'text-[color:var(--primary-text)]')}
+          onClick={() => toggleRepost.mutate()}
+          aria-pressed={reposted}
+          aria-label={reposted ? t('feed.repostRemove') : t('feed.repost')}
+        >
+          <Repeat2 className="h-[18px] w-[18px]" />
+          <span>{repostCount > 0 ? repostCount : t('feed.repost')}</span>
         </button>
         <button
           type="button"

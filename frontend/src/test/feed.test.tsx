@@ -58,6 +58,9 @@ const post: Post = {
   saved: false,
   can_edit: true,
   can_delete: true,
+  repost_count: 0,
+  reposted: false,
+  deleted: false,
 };
 
 function wrap(node: React.ReactNode) {

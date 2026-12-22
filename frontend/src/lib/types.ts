@@ -497,6 +497,13 @@ export interface Post {
   saved: boolean;
   can_edit: boolean;
   can_delete: boolean;
+  repost_count: number;
+  reposted: boolean;
+  /** Set when this entry is on a profile because that person carried it. */
+  reposted_by?: UserCard | null;
+  reposted_at?: string | null;
+  /** The original was deleted: the entry stays as a tombstone with no content. */
+  deleted: boolean;
 }
 
 export interface FeedPage {
