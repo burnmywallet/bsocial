@@ -165,6 +165,8 @@ export const api = {
         body: { token, new_password },
         auth: false,
       }),
+    setPassword: (new_password: string) =>
+      rawRequest<{ message: string }>('/auth/password/set', { method: 'POST', body: { new_password } }),
     changePassword: (current_password: string, new_password: string) =>
       rawRequest<{ message: string }>('/auth/password/change', {
         method: 'POST',

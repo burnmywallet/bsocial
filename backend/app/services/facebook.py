@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.core.errors import ConflictError, ForbiddenError, ValidationError
 from app.models import OAuthAccount, OAuthState, User
 from app.models.enums import OAuthProvider, UserRole
+from app.models.user import UNUSABLE_PASSWORD
 from app.services import audit
 from app.services import auth as auth_service
 
@@ -201,7 +202,7 @@ def finish(db: Session, *, code: str, state: str, ip: str | None, user_agent: st
         username=username,
         # No password: the only way in is the provider, which is stronger than a
         # password nobody chose.
-        password_hash="!",
+        password_hash=UNUSABLE_PASSWORD,
         role=UserRole.USER,
         email_verified_at=datetime.now(timezone.utc),
     )
@@ -262,7 +263,7 @@ def unlink(db: Session, user: User) -> None:
     rows = db.scalars(select(OAuthAccount).where(OAuthAccount.user_id == user.id)).all()
     if not rows:
         raise ConflictError("This account is not linked to Facebook")
-    if not user.password_hash or user.password_hash == "!":
+    if not user.has_password:
         raise ConflictError("Set a password before unlinking, or you will have no way to sign in")
     for row in rows:
         db.delete(row)

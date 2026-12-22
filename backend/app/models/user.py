@@ -20,6 +20,11 @@ from app.models.enums import (
     VerificationStatus,
 )
 
+# What an account created through a provider carries instead of a hash: a value no password
+# can ever match. It keeps the column non-null and makes "this account has no password of
+# its own" a fact the rest of the product can read.
+UNUSABLE_PASSWORD = "!"
+
 
 def enum_column(enum_cls: type[StrEnum], name: str) -> Enum:
     """Portable enum column: VARCHAR + CHECK constraint instead of a PG type."""
@@ -70,6 +75,11 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     @property
     def two_factor_enabled(self) -> bool:
         return self.totp_enabled_at is not None
+
+    @property
+    def has_password(self) -> bool:
+        """Whether the person can sign in with an email and a password of their own."""
+        return bool(self.password_hash) and self.password_hash != UNUSABLE_PASSWORD
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<User {self.username}>"
