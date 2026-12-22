@@ -82,7 +82,7 @@ export function AccountSettingsPage() {
       push(t('settings.passwordSet'), 'success');
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   });
 
