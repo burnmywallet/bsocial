@@ -38,6 +38,26 @@ describe('post', () => {
     expect(post.reaction_counts).toEqual({});
     expect(post.comment_count).toBe(0);
     expect(post.saved).toBe(false);
+    // The repost fields came in with a later branch: a post read without them is a post
+    // nobody carried, which is the ordinary case.
+    expect(post.repost_count).toBe(0);
+    expect(post.reposted).toBe(false);
+    expect(post.reposted_by).toBeNull();
+    expect(post.deleted).toBe(false);
+  });
+
+  it('keeps the repost fields a carried post arrives with', () => {
+    const carried = parsePost({
+      ...rawPost,
+      repost_count: 3,
+      reposted: true,
+      reposted_by: author,
+      reposted_at: '2026-01-03T10:00:00Z',
+    });
+    expect(carried.repost_count).toBe(3);
+    expect(carried.reposted).toBe(true);
+    expect(carried.reposted_by?.username).toBe('nour');
+    expect(carried.reposted_at).toBe('2026-01-03T10:00:00Z');
   });
 
   it('refuses a post with no id, because nothing can address it', () => {

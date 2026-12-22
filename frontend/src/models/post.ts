@@ -44,6 +44,11 @@ export function parsePost(raw: unknown): Post {
     saved: optionalBoolean(source, 'saved'),
     can_edit: optionalBoolean(source, 'can_edit'),
     can_delete: optionalBoolean(source, 'can_delete'),
+    repost_count: optionalNumber(source, 'repost_count') ?? 0,
+    reposted: optionalBoolean(source, 'reposted') ?? false,
+    reposted_by: (source.reposted_by as Post['reposted_by']) ?? null,
+    reposted_at: optionalString(source, 'reposted_at') ?? null,
+    deleted: optionalBoolean(source, 'deleted') ?? false,
   };
 }
 
