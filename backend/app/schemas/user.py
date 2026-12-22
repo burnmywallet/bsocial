@@ -17,6 +17,7 @@ from app.models.enums import (
     VerificationStatus,
 )
 from app.schemas.common import ORMModel
+from app.schemas.titles import TitleOut
 
 
 class MediaOut(ORMModel):
@@ -72,6 +73,10 @@ class PublicUser(UserCard):
     follow_status: str | None = None
     is_blocked: bool = False
     joined_at: datetime
+    # The title this person holds this year, and the ladder they have climbed so far.
+    # Public, like the name beside it.
+    title: TitleOut | None = None
+    titles: list[TitleOut] = []
 
 
 class MeOut(BaseModel):
@@ -87,6 +92,8 @@ class MeOut(BaseModel):
     created_at: datetime
     settings: SettingsOut
     profile: ProfileOut
+    title: TitleOut | None = None
+    titles: list[TitleOut] = []
 
 
 class SettingsOut(ORMModel):

@@ -24,6 +24,7 @@ from app.api.v1.endpoints import (
     search,
     stickers,
     stories,
+    titles,
     users,
 )
 
@@ -33,6 +34,7 @@ api_router.include_router(legal.router)
 api_router.include_router(auth.router)
 api_router.include_router(facebook.router)
 api_router.include_router(account.router)
+api_router.include_router(titles.router)
 api_router.include_router(users.router)
 api_router.include_router(media.router)
 api_router.include_router(content.router)

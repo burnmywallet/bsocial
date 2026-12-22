@@ -29,6 +29,7 @@ from app.models.user import Profile, TwoFactorBackupCode, User, UserSettings
 from app.services.platform_settings import PlatformSetting
 
 __all__ = [
+    "UserTitle",
     "AuditLog",
     "Comment",
     "Conversation",
@@ -72,4 +73,6 @@ __all__ = [
     "TwoFactorBackupCode",
     "User",
     "UserSettings",
+    "UserTitle",
 ]
+from app.models.titles import UserTitle

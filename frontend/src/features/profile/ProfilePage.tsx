@@ -17,7 +17,7 @@ import { UserRow } from '@/features/people/UserRow';
 
 export function ProfilePage() {
   const { username = '' } = useParams();
-  const { t, tp, formatDate, formatNumber } = useI18n();
+  const { t, tp, lang, formatDate, formatNumber } = useI18n();
   const { user: me, status } = useAuth();
   const { push } = useToast();
   const queryClient = useQueryClient();
@@ -96,6 +96,8 @@ export function ProfilePage() {
   }
 
   const isSelf = me?.id === data.id;
+  const titles = data.titles ?? [];
+  const currentTitle = data.title ?? (titles.length > 0 ? titles[titles.length - 1] : null);
   const listDenied = listQuery.error instanceof ApiError && listQuery.error.status === 403;
   const cover = data.profile?.cover;
   const followLabel =
@@ -152,6 +154,14 @@ export function ProfilePage() {
               <p className="mt-0.5 text-[13px] text-muted">
                 <bdi className="handle">@{data.username}</bdi>
               </p>
+              {currentTitle ? (
+                <p className="mt-1.5">
+                  <span className="chip border-transparent bg-[color:var(--primary)]/12 text-[color:var(--primary-text)]">
+                    <span aria-hidden>✦</span>
+                    <bdi>{lang === 'ar' ? currentTitle.ar : currentTitle.en}</bdi>
+                  </span>
+                </p>
+              ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {isSelf ? (
@@ -277,6 +287,29 @@ export function ProfilePage() {
             )}
           </div>
         </div>
+
+        {titles.length > 0 ? (
+          <div className="border-t px-4 py-3 sm:px-5">
+            <h2 className="text-[13px] font-semibold text-muted">{t('profile.titles')}</h2>
+            <ol className="mt-2 flex flex-wrap gap-1.5">
+              {titles.map((title) => (
+                <li
+                  key={title.year}
+                  className={cn(
+                    'rounded-lg border px-2 py-1 text-[12px]',
+                    title.year === currentTitle?.year
+                      ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/10 text-[color:var(--primary-text)]'
+                      : 'text-muted',
+                  )}
+                  title={tp('profile.titleYear', title.year)}
+                >
+                  <bdi>{lang === 'ar' ? title.ar : title.en}</bdi>
+                  <span className="ms-1 opacity-70">{formatNumber(title.year)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
       </section>
 
       {data.is_blocked ? (

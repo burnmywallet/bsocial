@@ -77,6 +77,17 @@ export interface Me {
   created_at: string;
   settings: Settings;
   profile: Profile;
+  title?: Title | null;
+  titles?: Title[];
+}
+
+/** A yearly title: one per membership year, never the same twice for one person. */
+export interface Title {
+  year: number;
+  key: string;
+  ar: string;
+  en: string;
+  awarded_at: string;
 }
 
 export interface UserCard {
@@ -104,6 +115,8 @@ export interface PublicUser extends UserCard {
   follow_status: string | null;
   is_blocked: boolean;
   joined_at: string;
+  title?: Title | null;
+  titles?: Title[];
 }
 
 export type GroupPrivacy = 'public' | 'private';
