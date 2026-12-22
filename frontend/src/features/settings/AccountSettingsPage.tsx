@@ -4,8 +4,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Download, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -43,7 +44,7 @@ export function AccountSettingsPage() {
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
       push(t('settings.revoked'), 'success');
     },
-    onError: (error) => push(error instanceof ApiError ? error.message : t('common.error'), 'error'),
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
   });
 
   const logoutAll = useMutation({
@@ -61,7 +62,7 @@ export function AccountSettingsPage() {
       push(t('settings.passwordChanged'), 'success');
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   });
 
@@ -70,7 +71,7 @@ export function AccountSettingsPage() {
       const setup = await api.auth.setupTwoFactor();
       setTotpSetup({ secret: setup.secret, url: setup.otpauth_url });
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   };
 
@@ -83,7 +84,7 @@ export function AccountSettingsPage() {
       if (user) setUser({ ...user, two_factor_enabled: true });
       push(t('settings.twoFactorEnabled'), 'success');
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   };
 
@@ -98,7 +99,7 @@ export function AccountSettingsPage() {
       setTotpCode('');
       push(t('settings.twoFactorDisabled'), 'success');
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   };
 
@@ -108,7 +109,7 @@ export function AccountSettingsPage() {
       push(t('settings.accountDeactivated'), 'success');
       await logout();
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   };
 
@@ -118,7 +119,7 @@ export function AccountSettingsPage() {
       push(t('settings.accountDeleted'), 'success');
       await logout();
     } catch (error) {
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     }
   };
 
@@ -297,7 +298,7 @@ export function AccountSettingsPage() {
               link.click();
               URL.revokeObjectURL(url);
             } catch (error) {
-              push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+              push(errorMessage(error, t, 'common.error'), 'error');
             }
           }}
         >

@@ -68,101 +68,20 @@ import type {
   Visibility,
 } from './types';
 
-const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
-const API = `${BASE}/api/v1`;
+import { ApiError, apiRoot, getAccessToken, request, setAccessToken, setRefreshHandler } from '@/core';
+import { parseCommentPage, parseFeedPage, parsePost } from '@/models';
 
-export class ApiError extends Error {
-  status: number;
-  code: string;
-  details: unknown;
+// The client itself - the base URL, the token, one renewal on a 401, the deadline, and the
+// error shape - lives in `@/core`. This module is only the list of endpoints, so a screen
+// says what it wants and never how to talk to the server. These four exports stay here
+// because they are part of this module's surface for the session provider.
+export { ApiError, getAccessToken, setAccessToken, setRefreshHandler };
 
-  constructor(status: number, code: string, message: string, details?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
-
-let accessToken: string | null = null;
-let refreshHandler: (() => Promise<string | null>) | null = null;
 // Refresh tokens rotate and are single-use: two concurrent refreshes would make the
 // second one look like a replayed token and revoke the session. Deduplicate them.
 let refreshInFlight: Promise<{ access_token: string; expires_in: number }> | null = null;
 
-export function setAccessToken(token: string | null): void {
-  accessToken = token;
-}
-
-export function getAccessToken(): string | null {
-  return accessToken;
-}
-
-export function setRefreshHandler(handler: (() => Promise<string | null>) | null): void {
-  refreshHandler = handler;
-}
-
-interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
-  body?: unknown;
-  auth?: boolean;
-  formData?: FormData;
-  retry?: boolean;
-  headers?: Record<string, string>;
-}
-
-async function parseError(response: Response): Promise<ApiError> {
-  let code = 'http_error';
-  let message = response.statusText || 'Request failed';
-  let details: unknown;
-  try {
-    const payload = await response.json();
-    if (payload?.error) {
-      code = payload.error.code ?? code;
-      message = payload.error.message ?? message;
-      details = payload.error.details;
-    }
-  } catch {
-    /* non-JSON error body */
-  }
-  return new ApiError(response.status, code, message, details);
-}
-
-async function rawRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true, formData } = options;
-  const headers: Record<string, string> = { accept: 'application/json', ...(options.headers ?? {}) };
-  if (auth && accessToken) headers.authorization = `Bearer ${accessToken}`;
-  let payload: BodyInit | undefined;
-  if (formData) {
-    payload = formData;
-  } else if (body !== undefined) {
-    headers['content-type'] = 'application/json';
-    payload = JSON.stringify(body);
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(`${API}${path}`, { method, headers, body: payload, credentials: 'include' });
-  } catch {
-    throw new ApiError(0, 'network_error', 'Cannot reach the server');
-  }
-
-  if (response.status === 401 && auth && options.retry !== false && refreshHandler) {
-    const token = await refreshHandler();
-    if (token) {
-      return rawRequest<T>(path, { ...options, retry: false });
-    }
-  }
-
-  if (!response.ok) {
-    throw await parseError(response);
-  }
-  if (response.status === 204) return undefined as T;
-  const contentType = response.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) return (await response.text()) as unknown as T;
-  return (await response.json()) as T;
-}
+const rawRequest = request;
 
 export const api = {
   stickers: {
@@ -294,7 +213,7 @@ export const api = {
       rawRequest<{ message: string }>('/me/deactivate', { method: 'POST', body: { password } }),
     deleteAccount: (password: string, confirm: string) =>
       rawRequest<{ message: string }>('/me', { method: 'DELETE', body: { password, confirm } }),
-    exportUrl: () => `${API}/me/export`,
+    exportUrl: () => `${apiRoot}/me/export`,
     exportData: () => rawRequest<Record<string, unknown>>('/me/export'),
   },
   users: {
@@ -323,10 +242,10 @@ export const api = {
       if (params.scope) search.set('scope', params.scope);
       if (params.cursor) search.set('cursor', params.cursor);
       if (params.limit) search.set('limit', String(params.limit));
-      return rawRequest<FeedPage>(`/feed?${search.toString()}`);
+      return rawRequest<unknown>(`/feed?${search.toString()}`).then(parseFeedPage);
     },
-    saved: (limit = 20) => rawRequest<FeedPage>(`/feed/saved?limit=${limit}`),
-    post: (id: string) => rawRequest<Post>(`/posts/${id}`),
+    saved: (limit = 20) => rawRequest<unknown>(`/feed/saved?limit=${limit}`).then(parseFeedPage),
+    post: (id: string) => rawRequest<unknown>(`/posts/${id}`).then(parsePost),
     create: (input: {
       body: string;
       visibility?: Visibility;
@@ -336,7 +255,7 @@ export const api = {
       media_ids?: string[];
       sticker_id?: string | null;
     }) => rawRequest<Post>('/posts', { method: 'POST', body: input }),
-    get: (id: string) => rawRequest<Post>(`/posts/${id}`),
+    get: (id: string) => rawRequest<unknown>(`/posts/${id}`).then(parsePost),
     update: (id: string, input: { body?: string; visibility?: Visibility }) =>
       rawRequest<Post>(`/posts/${id}`, { method: 'PATCH', body: input }),
     remove: (id: string) => rawRequest<{ message: string }>(`/posts/${id}`, { method: 'DELETE' }),
@@ -349,7 +268,7 @@ export const api = {
       const search = new URLSearchParams();
       if (params.cursor) search.set('cursor', params.cursor);
       if (params.limit) search.set('limit', String(params.limit));
-      return rawRequest<CommentPage>(`/posts/${id}/comments?${search.toString()}`);
+      return rawRequest<unknown>(`/posts/${id}/comments?${search.toString()}`).then(parseCommentPage);
     },
     addComment: (id: string, body: string, parentId?: string | null) =>
       rawRequest<Comment>(`/posts/${id}/comments`, {

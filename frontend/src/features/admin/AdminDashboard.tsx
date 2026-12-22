@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Activity, BarChart3, Database, Flag, HardDrive, Mail, Settings2, ShieldAlert } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { EmailSettingsInput, EmailTestResult } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { formatBytes } from '@/lib/utils';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
 function Stat({ label, value }: { label: string; value: string | number }) {
@@ -214,7 +215,7 @@ export function PlatformSettings() {
       toast.push(t('admin.settingsSaved'), 'success');
       void queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('common.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'common.error'), 'error'),
   });
 
   if (settings.isLoading) return <Skeleton className="h-32 w-full" />;
@@ -317,7 +318,7 @@ export function EmailSettings() {
       toast.push(t('admin.emailSaved'), 'success');
       void queryClient.invalidateQueries({ queryKey: ['admin-email-settings'] });
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('common.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'common.error'), 'error'),
   });
 
   const test = useMutation({
@@ -328,7 +329,7 @@ export function EmailSettings() {
     },
     onError: (error) => {
       setResult(null);
-      setTestError(error instanceof ApiError ? error.message : t('common.error'));
+      setTestError(errorMessage(error, t, 'common.error'));
     },
   });
 

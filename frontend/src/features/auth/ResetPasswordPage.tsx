@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { AuthLayout } from './AuthLayout';
 import { Input } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
 const schema = z
@@ -36,7 +37,7 @@ export function ResetPasswordPage() {
       await api.auth.resetPassword(token, values.password);
       setDone(true);
     } catch (error) {
-      setFormError(error instanceof ApiError ? error.message : t('errors.network'));
+      setFormError(errorMessage(error, t, 'errors.network'));
     }
   };
 

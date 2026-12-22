@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { Report, ReportStatus } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
 const FILTERS: (ReportStatus | 'all')[] = ['open', 'reviewing', 'resolved', 'dismissed', 'all'];
@@ -43,7 +44,7 @@ export function ModerationPage() {
   const review = useMutation({
     mutationFn: (id: string) => api.moderation.review(id),
     onSuccess: refresh,
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('reports.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'reports.error'), 'error'),
   });
 
   const resolve = useMutation({
@@ -60,7 +61,7 @@ export function ModerationPage() {
       );
       refresh();
     },
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('reports.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'reports.error'), 'error'),
   });
 
   function actions(report: Report) {

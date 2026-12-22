@@ -1,6 +1,7 @@
+import { errorMessage } from '@/core';
 import { useState } from 'react';
 import { Check, MonitorSmartphone, Smartphone, TabletSmartphone } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n, type Language } from '@/i18n';
 import { DENSITIES, PLATFORMS, THEMES, useTheme, type Density, type PlatformChoice, type ThemeName } from '@/theme/ThemeProvider';
@@ -61,7 +62,7 @@ export function AppearanceSettingsPage() {
     } catch (error) {
       rollback();
       setUser(previousUser);
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     } finally {
       setSaving(false);
     }
@@ -79,7 +80,7 @@ export function AppearanceSettingsPage() {
     } catch (error) {
       rollback();
       setUser(previousUser);
-      push(error instanceof ApiError ? error.message : t('common.error'), 'error');
+      push(errorMessage(error, t, 'common.error'), 'error');
     } finally {
       setSaving(false);
     }

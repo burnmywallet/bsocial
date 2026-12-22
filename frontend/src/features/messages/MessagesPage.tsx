@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, Paperclip, Plus, Reply, Send, Smile, Sticker, X } from 'lucide-react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useToast } from '@/components/ui/Toast';
@@ -174,7 +175,7 @@ export function MessagesPage() {
       const media = await api.content.uploadAttachment(file);
       sendMessage.mutate({ body: draft.trim(), mediaId: media.id });
     } catch (error) {
-      toast.push(error instanceof ApiError ? error.message : t('messages.error'), 'error');
+      toast.push(errorMessage(error, t, 'messages.error'), 'error');
     } finally {
       setAttaching(false);
     }
@@ -695,7 +696,7 @@ function NewMessageModal({
   const start = useMutation({
     mutationFn: (username: string) => api.conversations.start(username),
     onSuccess: (conversation) => onStarted(conversation),
-    onError: (error) => toast.push(error instanceof ApiError ? error.message : t('messages.error'), 'error'),
+    onError: (error) => toast.push(errorMessage(error, t, 'messages.error'), 'error'),
   });
 
   const items = (people.data?.items ?? []).filter((person) => person.id !== user?.id);
