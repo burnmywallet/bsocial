@@ -140,3 +140,35 @@ def test_the_owner_can_moderate_content_that_is_not_theirs(client, db, user, sec
         f"/api/v1/comments/{comment['id']}", headers=auth_headers(owner["access_token"])
     )
     assert deleted.status_code == 200, deleted.text
+
+
+def test_the_console_lists_pages_and_groups_with_their_size(client, db, user):
+    staff = register_user(client)
+    make_admin(db, staff["user"]["id"])
+    page = client.post("/api/v1/pages", json={"name": "Console Page"}, headers=auth_headers(user["access_token"]))
+    assert page.status_code == 201, page.text
+    group = client.post("/api/v1/groups", json={"name": "Console Group"}, headers=auth_headers(user["access_token"]))
+    assert group.status_code == 201, group.text
+
+    listed = client.get("/api/v1/admin/containers", headers=auth_headers(staff["access_token"]))
+    assert listed.status_code == 200, listed.text
+    body = listed.json()
+    assert body["total"] == 2
+    kinds = {row["kind"] for row in body["items"]}
+    assert kinds == {"page", "group"}
+    row = next(row for row in body["items"] if row["kind"] == "group")
+    assert row["name"] == "Console Group"
+    assert row["owner_username"] == user["user"]["username"]
+    assert row["members"] >= 1
+
+    removed = client.post(
+        f"/api/v1/admin/containers/group/{row['container_id']}/remove",
+        headers=auth_headers(staff["access_token"]),
+    )
+    assert removed.status_code == 200, removed.text
+    live = client.get("/api/v1/admin/containers?kind=group&state=live", headers=auth_headers(staff["access_token"])).json()
+    assert live["total"] == 0
+    gone = client.get(
+        "/api/v1/admin/containers?kind=group&state=removed", headers=auth_headers(staff["access_token"])
+    ).json()
+    assert gone["total"] == 1 and gone["items"][0]["removed"] is True

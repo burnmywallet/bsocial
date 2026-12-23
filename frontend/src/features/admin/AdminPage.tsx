@@ -16,6 +16,7 @@ import {
   AdminOverview,
   AdminTabs,
   EmailSettings,
+  ContainersPanel,
   ContentPanel,
   ModerationHistory,
   PlatformSettings,
@@ -100,6 +101,7 @@ export function AdminPage() {
       {tab === 'trend' ? <TrendPanel /> : null}
       {tab === 'content' ? <ContentPanel /> : null}
       {tab === 'reports' ? <ReportsPanel /> : null}
+      {tab === 'containers' ? <ContainersPanel /> : null}
       {tab === 'moderation' ? <ModerationHistory /> : null}
             {tab === 'settings' ? (
         <div className="space-y-4">

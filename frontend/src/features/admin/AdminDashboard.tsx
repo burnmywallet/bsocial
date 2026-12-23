@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Activity, BarChart3, Database, FileText, Flag, Flame, HardDrive, Mail, Settings2, ShieldAlert } from 'lucide-react';
+import { Activity, BarChart3, Database, FileText, Flag, Flame, HardDrive, Layers, Mail, Settings2, ShieldAlert } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { EmailSettingsInput, EmailTestResult } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
@@ -1055,6 +1055,130 @@ export function ReportsPanel() {
   );
 }
 
+
+/** Pages and groups: what exists, who runs it, how big it is, and how to take it down. */
+export function ContainersPanel() {
+  const { t, formatDateTime, formatNumber } = useI18n();
+  const { push } = useToast();
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState('all');
+  const [state, setState] = useState('live');
+  const [term, setTerm] = useState('');
+  const [query, setQuery] = useState('');
+
+  const listed = useQuery({
+    queryKey: ['admin-containers', kind, state, query],
+    queryFn: () => api.admin.containers({ kind, state, q: query || undefined }),
+  });
+
+  const remove = useMutation({
+    mutationFn: (row: { kind: string; container_id: string }) =>
+      api.admin.removeContainer(row.kind, row.container_id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['admin-containers'] });
+      push(t('admin.containerRemoved'), 'success');
+    },
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
+  });
+
+  const rows = listed.data?.items ?? [];
+
+  return (
+    <div className="space-y-4">
+      <section className="card p-5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-sm font-semibold">{t('admin.containersTitle')}</h2>
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setQuery(term.trim());
+            }}
+          >
+            <select className="input max-w-[9rem]" value={kind} onChange={(event) => setKind(event.target.value)}>
+              <option value="all">{t('admin.contentAllKinds')}</option>
+              <option value="page">{t('nav.pages')}</option>
+              <option value="group">{t('nav.groups')}</option>
+            </select>
+            <select className="input max-w-[10rem]" value={state} onChange={(event) => setState(event.target.value)}>
+              <option value="live">{t('admin.contentLive')}</option>
+              <option value="removed">{t('admin.contentRemoved')}</option>
+              <option value="all">{t('admin.contentAllStates')}</option>
+            </select>
+            <input
+              className="input max-w-[16rem]"
+              placeholder={t('admin.containerSearch')}
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+              aria-label={t('admin.containerSearch')}
+            />
+            <Button size="sm" type="submit">
+              {t('common.search')}
+            </Button>
+          </form>
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          {formatNumber(listed.data?.total ?? 0)} {t('admin.contentCount')}
+        </p>
+
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-start text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-2 text-start font-medium">{t('admin.contentKind')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.containerName')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.containerOwner')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.containerMembers')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.posts')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.contentWhen')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {listed.isLoading ? (
+                <tr>
+                  <td colSpan={7} className="py-4">
+                    <Skeleton className="h-6 w-full" />
+                  </td>
+                </tr>
+              ) : null}
+              {rows.map((row) => (
+                <tr key={`${row.kind}-${row.id}`} className="border-t">
+                  <td className="py-2">
+                    <Badge tone={row.kind === 'page' ? 'accent' : 'neutral'}>{row.kind}</Badge>
+                  </td>
+                  <td className="py-2">
+                    <span className={row.removed ? 'text-muted line-through' : 'font-medium'}>{row.name}</span>
+                    <span className="block text-muted">/{row.slug}</span>
+                  </td>
+                  <td className="py-2 text-muted">
+                    <bdi className="handle">@{row.owner_username}</bdi>
+                  </td>
+                  <td className="py-2 text-muted">{formatNumber(row.members)}</td>
+                  <td className="py-2 text-muted">{formatNumber(row.posts)}</td>
+                  <td className="py-2 text-muted">{formatDateTime(row.created_at)}</td>
+                  <td className="py-2">
+                    {row.removed ? (
+                      <span className="text-[11px] text-[color:var(--danger)]">{t('admin.contentWasRemoved')}</span>
+                    ) : (
+                      <Button size="sm" variant="ghost" onClick={() => remove.mutate(row)}>
+                        {t('admin.contentRemove')}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!listed.isLoading && rows.length === 0 ? (
+            <p className="py-4 text-xs text-muted">{t('admin.empty')}</p>
+          ) : null}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function AdminTabs({
   tab,
   onChange,
@@ -1068,6 +1192,7 @@ export function AdminTabs({
     { value: 'users', label: t('admin.users'), icon: <Activity className="h-4 w-4" /> },
     { value: 'content', label: t('admin.contentTab'), icon: <FileText className="h-4 w-4" /> },
     { value: 'reports', label: t('admin.reportsTab'), icon: <Flag className="h-4 w-4" /> },
+    { value: 'containers', label: t('admin.containersTab'), icon: <Layers className="h-4 w-4" /> },
     { value: 'trend', label: t('admin.trendTab'), icon: <Flame className="h-4 w-4" /> },
     { value: 'moderation', label: t('admin.moderationHistory'), icon: <Flag className="h-4 w-4" /> },
     { value: 'settings', label: t('admin.platformSettings'), icon: <Settings2 className="h-4 w-4" /> },

@@ -69,6 +69,27 @@ class AdminContentPage(BaseModel):
     has_more: bool
 
 
+class AdminContainerRow(BaseModel):
+    id: uuid.UUID
+    container_id: uuid.UUID
+    kind: str
+    name: str
+    slug: str
+    owner_username: str
+    members: int
+    posts: int
+    removed: bool
+    created_at: datetime
+
+
+class AdminContainerPage(BaseModel):
+    items: list[AdminContainerRow]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
 class AdminStats(BaseModel):
     total_users: int
     active_users_30d: int
