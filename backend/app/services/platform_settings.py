@@ -39,6 +39,14 @@ DEFINITIONS: dict[str, dict[str, Any]] = {
         "label": "Registration open",
         "help": "When off, new accounts cannot be created; existing accounts sign in normally.",
     },
+    "audit_retention_days": {
+        "kind": "int",
+        "default": 365,
+        "label": "Audit retention (days)",
+        "help": "How long the audit trail is kept. Rows newer than this cannot be deleted, and nothing can rewrite a row.",
+        "min": 30,
+        "max": 3650,
+    },
     "media_max_upload_mb": {
         "kind": "int",
         "default": app_settings.media_max_upload_mb,

@@ -11,11 +11,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from pydantic import BaseModel
 from sqlalchemy import func, select, text
 
 from app.api.deps import AdminUser, DbSession, PaginationParams
 from app.core.config import settings
 from app.models import (
+    AuditLog,
     Comment,
     Content,
     EmailOutbox,
@@ -222,6 +224,35 @@ def _settings_payload(db) -> SettingsOut:
             for entry in platform_settings.describe()
         ]
     )
+
+
+class AuditRetentionOut(BaseModel):
+    retention_days: int
+    rows: int
+    oldest: str | None
+    newest: str | None
+
+
+@router.get("/audit-retention", response_model=AuditRetentionOut)
+def audit_retention(db: DbSession, _: AdminUser) -> AuditRetentionOut:
+    """How long the trail is kept, and how much of it there is right now."""
+    rows = int(db.scalar(select(func.count()).select_from(AuditLog)) or 0)
+    oldest = db.scalar(select(func.min(AuditLog.created_at)))
+    newest = db.scalar(select(func.max(AuditLog.created_at)))
+    return AuditRetentionOut(
+        retention_days=int(platform_settings.get(db, "audit_retention_days")),
+        rows=rows,
+        oldest=oldest.isoformat() if oldest else None,
+        newest=newest.isoformat() if newest else None,
+    )
+
+
+@router.post("/audit-purge", response_model=AuditRetentionOut)
+def audit_purge(db: DbSession, admin: AdminUser) -> AuditRetentionOut:
+    """Drop the rows that have aged out. The database refuses anything newer."""
+    audit.purge_expired(db, actor_id=admin.id)
+    db.commit()
+    return audit_retention(db, admin)
 
 
 @router.get("/settings", response_model=SettingsOut)
