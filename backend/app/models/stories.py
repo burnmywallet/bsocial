@@ -61,4 +61,6 @@ class StoryView(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (
         UniqueConstraint("story_id", "viewer_id", name="uq_story_views_story_viewer"),
         Index("ix_story_views_story", "story_id"),
+        # The tray asks which of the visible stories this viewer has already seen.
+        Index("ix_story_views_viewer", "viewer_id"),
     )
