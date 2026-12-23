@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '@/i18n';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ReportDialog } from '@/features/moderation/ReportDialog';
@@ -30,7 +31,9 @@ function wrap(node: React.ReactNode) {
   return render(
     <QueryClientProvider client={client}>
       <I18nProvider>
-        <ToastProvider>{node}</ToastProvider>
+        <MemoryRouter>
+          <ToastProvider>{node}</ToastProvider>
+        </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>,
   );

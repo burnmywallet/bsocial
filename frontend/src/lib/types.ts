@@ -808,3 +808,40 @@ export interface MessagePage {
   items: MessageOut[];
   has_more: boolean;
 }
+
+/** One report as a printed case file: the report, both people, and the trail behind it. */
+export interface CaseFilePerson {
+  username: string;
+  display_name: string;
+  status: UserStatus;
+  created_at: string;
+  suspended_until: string | null;
+}
+
+export interface CaseFileDecision {
+  action: string;
+  note: string | null;
+  at: string;
+  moderator: string | null;
+}
+
+export interface CaseFile {
+  reference: string;
+  generated_at: string;
+  report: {
+    id: string;
+    reason: ReportReason;
+    details: string | null;
+    excerpt: string | null;
+    status: ReportStatus;
+    created_at: string;
+    reviewed_at: string | null;
+    resolution_note: string | null;
+  };
+  target: { type: ReportTarget; id: string; state: string; text: string | null };
+  reporter: CaseFilePerson | null;
+  author: CaseFilePerson | null;
+  decisions: CaseFileDecision[];
+  history: CaseFileDecision[];
+  timeline: { step: string; at: string; by: string | null }[];
+}

@@ -20,6 +20,7 @@ import type {
   AuthResponse,
   EmailSettingsInput,
   EmailTestResult,
+  CaseFile,
   Comment,
   CommentPage,
   ConversationOut,
@@ -451,6 +452,7 @@ export const api = {
     },
     summary: () =>
       rawRequest<{ by_status: Record<string, number>; open_total: number }>('/moderation/reports/summary'),
+    caseFile: (id: string) => rawRequest<CaseFile>(`/moderation/reports/${id}/case-file`),
     review: (id: string) => rawRequest<Report>(`/moderation/reports/${id}/review`, { method: 'POST' }),
     resolve: (
       id: string,
