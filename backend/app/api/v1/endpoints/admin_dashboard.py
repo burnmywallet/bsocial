@@ -25,9 +25,11 @@ from app.models import (
     Message,
     ModerationAction,
     Post,
+    Reaction,
     Reel,
     Report,
     Story,
+    TrendSignal,
     User,
 )
 from app.models.enums import ReportStatus, UserStatus
@@ -46,6 +48,7 @@ from app.schemas.admin import (
     SettingOut,
     SettingsOut,
     SettingsUpdate,
+    TrendTopOut,
 )
 from app.schemas.common import Page as PageOf
 from app.services import audit, email_settings, platform_settings
@@ -64,6 +67,25 @@ def _count(db, model, *conditions) -> int:
     return int(db.scalar(stmt) or 0)
 
 
+def _describe_signal(db, signal: TrendSignal) -> TrendTopOut:
+    """Name what a weight points at, so the dashboard does not show a bare uuid."""
+    label = ""
+    if signal.target_type == "hashtag":
+        label = f"#{signal.target_key}"
+    elif signal.target_type == "user":
+        label = db.scalar(select(User.username).where(User.id == signal.target_id)) or ""
+        label = f"@{label}" if label else ""
+    else:
+        body = db.scalar(select(Content.body).join(Post, Post.content_id == Content.id).where(Post.id == signal.target_id))
+        label = " ".join((body or "").split())[:60]
+    return TrendTopOut(
+        target_type=signal.target_type,
+        label=label or str(signal.target_id or signal.target_key or ""),
+        weight=signal.weight,
+        expires_at=signal.expires_at,
+    )
+
+
 @router.get("/overview", response_model=Overview)
 def overview(db: DbSession, _: AdminUser) -> Overview:
     now = datetime.now(timezone.utc)
@@ -80,6 +102,15 @@ def overview(db: DbSession, _: AdminUser) -> Overview:
             )
             or 0
         )
+
+    live_signals = list(
+        db.scalars(
+            select(TrendSignal)
+            .where(TrendSignal.expires_at > now)
+            .order_by(func.abs(TrendSignal.weight).desc(), TrendSignal.created_at.desc())
+            .limit(5)
+        ).all()
+    )
 
     return Overview(
         total_users=_count(db, User, User.status != UserStatus.DELETED),
@@ -101,6 +132,9 @@ def overview(db: DbSession, _: AdminUser) -> Overview:
         reports_total=_count(db, Report),
         media_storage_bytes=int(db.scalar(select(func.coalesce(func.sum(MediaFile.byte_size), 0))) or 0),
         media_files=_count(db, MediaFile, MediaFile.deleted_at.is_(None)),
+        total_reactions=_count(db, Reaction),
+        trend_active=_count(db, TrendSignal, TrendSignal.expires_at > now),
+        trend_top=[_describe_signal(db, signal) for signal in live_signals[:5]],
     )
 
 
@@ -122,6 +156,8 @@ def analytics(db: DbSession, _: AdminUser, days: Annotated[int, Query(ge=1, le=9
     posts = per_day(Post, Post.created_at)
     comments = per_day(Comment, Comment.created_at)
     messages = per_day(Message, Message.created_at)
+    reactions = per_day(Reaction, Reaction.created_at)
+    reports = per_day(Report, Report.created_at)
 
     points = []
     for offset in range(days):
@@ -133,6 +169,8 @@ def analytics(db: DbSession, _: AdminUser, days: Annotated[int, Query(ge=1, le=9
                 posts=posts.get(day, 0),
                 comments=comments.get(day, 0),
                 messages=messages.get(day, 0),
+                reactions=reactions.get(day, 0),
+                reports=reports.get(day, 0),
             )
         )
     return Analytics(days=days, points=points)

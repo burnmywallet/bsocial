@@ -14,6 +14,9 @@ class UserRole(StrEnum):
     USER = "user"
     MODERATOR = "moderator"
     ADMIN = "admin"
+    # The owner's own role: everything an admin can do, plus the switches an admin must
+    # not be able to flip for themselves - roles, trend, platform settings.
+    SUPER_ADMIN = "super_admin"
 
 
 class UserStatus(StrEnum):
@@ -72,6 +75,7 @@ class NotificationType(StrEnum):
     FRIEND_REQUEST = "friend_request"
     FRIEND_ACCEPTED = "friend_accepted"
     MESSAGE = "message"
+    MODERATION = "moderation"
 
 
 class FriendshipStatus(StrEnum):
@@ -159,6 +163,7 @@ class ReportStatus(StrEnum):
 
 class ModerationActionKind(StrEnum):
     NONE = "none"
+    WARN = "warn"
     REMOVE_CONTENT = "remove_content"
     SUSPEND_USER = "suspend_user"
 

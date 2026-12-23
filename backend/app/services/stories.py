@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ForbiddenError, NotFoundError, ValidationError
 from app.models import ContentContainer, Follow, MediaFile, Page, Story, StoryView, User
-from app.models.enums import ContainerKind, FollowStatus, MediaKind, UserRole, UserStatus
+from app.models.enums import ContainerKind, FollowStatus, MediaKind, UserStatus
 from app.schemas.content import PostSource
 from app.schemas.stories import PageStoryCard, StoryOut
 from app.schemas.user import MediaOut
@@ -184,7 +184,7 @@ def can_view_story(db: Session, story: Story, viewer: User | None) -> bool:
         return False
     if viewer is not None and viewer.id == author.id:
         return True
-    if viewer is not None and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if viewer is not None and viewer.is_staff:
         return True
     if viewer is not None and profile_service.is_blocked_between(db, viewer.id, author.id):
         return False
@@ -295,7 +295,7 @@ def _may_manage(db: Session, story: Story, user: User) -> bool:
     """The person who published it, the page's team, or a moderator."""
     if story.author_id == user.id:
         return True
-    if user.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if user.is_staff:
         return True
     page = page_of(db, story)
     if page is None:

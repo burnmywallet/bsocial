@@ -161,6 +161,10 @@ def create_page(
     cleaned_name = name.strip()
     if not 2 <= len(cleaned_name) <= MAX_NAME:
         raise ValidationError(f"A page name needs 2 to {MAX_NAME} characters")
+    from app.services import banned_words as word_service
+
+    word_service.enforce(db, actor=owner, text=cleaned_name, field="page name")
+    word_service.enforce(db, actor=owner, text=about, field="page description")
     if about and len(about) > MAX_ABOUT:
         raise ValidationError(f"About must be {MAX_ABOUT} characters or fewer")
     if website and len(website) > MAX_WEBSITE:

@@ -234,7 +234,7 @@ def can_comment(db: Session, author: User, viewer: User | None, ctx=None) -> boo
     """
     if viewer is None:
         return False
-    if viewer.id == author.id or viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if viewer.id == author.id or viewer.is_staff:
         return True
     policy = author.settings.who_can_comment
     if policy == "nobody":
@@ -382,7 +382,12 @@ def posts_count(db: Session, author: User, viewer: User | None) -> int:
 
 def update_profile(db: Session, user: User, payload: dict, *, ip: str | None = None,
                    user_agent: str | None = None) -> User:
+    from app.services import banned_words as word_service
     from app.services import media as media_service
+
+    # The words the owner refuses apply to the words a person writes about themselves too.
+    word_service.enforce(db, actor=user, text=payload.get("display_name"), field="display name")
+    word_service.enforce(db, actor=user, text=payload.get("bio"), field="bio")
 
     profile = user.profile
     changed: dict[str, object] = {}

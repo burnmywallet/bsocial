@@ -11,6 +11,18 @@ def _staff(client, db):
     return account
 
 
+def _owner(client, db):
+    """The platform owner: the only role that may move a trend weight."""
+    from app.models import User
+    from app.models.enums import UserRole
+
+    account = register_user(client)
+    row = db.get(User, account["user"]["id"])
+    row.role = UserRole.SUPER_ADMIN
+    db.commit()
+    return account
+
+
 def _post(client, account, body="a post for the counters"):
     return client.post(
         "/api/v1/posts", json={"body": body, "visibility": "public"}, headers=auth_headers(account["access_token"])
@@ -202,3 +214,69 @@ def test_each_overview_number_comes_from_its_own_window(client, db, user, second
     # the twenty-day-old login counts in the month window but not in the day window
     assert data["active_users_30d"] >= 1
     assert data["active_users_24h"] < data["active_users_30d"] or data["active_users_30d"] >= 1
+
+
+def test_the_overview_counts_reactions_and_live_trend_weights(client, db, user, second_user):
+    staff = _staff(client, db)
+    post = _post(client, user, "a post worth lifting")
+    client.put(
+        f"/api/v1/posts/{post['id']}/reaction",
+        json={"kind": "like"},
+        headers=auth_headers(second_user["access_token"]),
+    )
+    owner = _owner(client, db)
+    created = client.post(
+        "/api/v1/admin/trend",
+        json={"target_type": "hashtag", "target_key": "ramadan", "weight": 40, "reason": "season", "hours": 72},
+        headers=auth_headers(owner["access_token"]),
+    )
+    assert created.status_code == 201, created.text
+
+    data = client.get("/api/v1/admin/overview", headers=auth_headers(staff["access_token"])).json()
+
+    assert data["total_reactions"] == 1
+    assert data["trend_active"] == 1
+    assert data["trend_top"][0]["label"] == "#ramadan"
+    assert data["trend_top"][0]["weight"] == 40
+
+
+def test_an_expired_weight_is_not_counted_as_live(client, db, user):
+    staff = _staff(client, db)
+    owner = _owner(client, db)
+    client.post(
+        "/api/v1/admin/trend",
+        json={"target_type": "hashtag", "target_key": "old", "weight": -30, "reason": "past", "hours": 1},
+        headers=auth_headers(owner["access_token"]),
+    )
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import TrendSignal
+
+    row = db.query(TrendSignal).one()
+    row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db.commit()
+
+    data = client.get("/api/v1/admin/overview", headers=auth_headers(staff["access_token"])).json()
+    assert data["trend_active"] == 0
+    assert data["trend_top"] == []
+
+
+def test_analytics_counts_reactions_and_reports_by_day(client, db, user, second_user):
+    staff = _staff(client, db)
+    post = _post(client, user)
+    client.put(
+        f"/api/v1/posts/{post['id']}/reaction",
+        json={"kind": "love"},
+        headers=auth_headers(second_user["access_token"]),
+    )
+    client.post(
+        "/api/v1/reports",
+        json={"target_type": "post", "target_id": post["id"], "reason": "spam"},
+        headers=auth_headers(second_user["access_token"]),
+    )
+
+    data = client.get("/api/v1/admin/analytics?days=3", headers=auth_headers(staff["access_token"])).json()
+
+    assert sum(point["reactions"] for point in data["points"]) == 1
+    assert sum(point["reports"] for point in data["points"]) == 1
+    assert set(data["points"][0]) >= {"day", "users", "posts", "comments", "messages", "reactions", "reports"}

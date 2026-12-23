@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.models import Friendship, User
-from app.models.enums import FriendshipStatus, UserRole, UserStatus
+from app.models.enums import FriendshipStatus, UserStatus
 from app.schemas.user import UserCard
 from app.services import audit
 from app.services import profiles as profile_service
@@ -177,7 +177,7 @@ def friends_of(db: Session, target: User, viewer: User | None, limit: int, offse
     can read it. A private account's friends stay hidden from everyone else.
     """
     is_self = viewer is not None and viewer.id == target.id
-    is_staff = viewer is not None and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}
+    is_staff = viewer is not None and viewer.is_staff
     is_friend = viewer is not None and are_friends(db, viewer.id, target.id)
     if not (is_self or is_staff or is_friend or profile_service.can_view_profile(db, target, viewer)):
         return [], 0

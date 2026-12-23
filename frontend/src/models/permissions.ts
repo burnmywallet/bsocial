@@ -26,5 +26,5 @@ export function canDeleteComment(comment: Pick<Comment, 'can_delete'>): boolean 
 
 /** Only these roles see the moderation surface. The API enforces it on every call. */
 export function canModerate(viewer: Pick<UserCard, 'id'> & { role?: string } | null): boolean {
-  return viewer?.role === 'admin' || viewer?.role === 'moderator';
+  return viewer?.role === 'admin' || viewer?.role === 'super_admin' || viewer?.role === 'moderator';
 }

@@ -28,10 +28,10 @@ from app.models import (
 )
 from app.models.enums import (
     ModerationActionKind,
+    NotificationType,
     ReportReason,
     ReportStatus,
     ReportTarget,
-    UserRole,
     UserStatus,
 )
 from app.services import audit, permissions
@@ -182,7 +182,7 @@ def my_reports(db: Session, reporter: User, *, limit: int = 20, offset: int = 0)
 
 
 def is_staff(user: User) -> bool:
-    return user.role in {UserRole.ADMIN, UserRole.MODERATOR}
+    return user.is_staff
 
 
 def queue(
@@ -262,6 +262,12 @@ def resolve(
         suspended = _suspend_target(db, report, staff)
         if not suspended:
             raise NotFoundError("That account could not be suspended from here")
+    elif action == ModerationActionKind.WARN:
+        # A warning is words. Without them the person is told nothing, so a note is the
+        # whole of the decision and the action is refused without one.
+        if not (note or "").strip():
+            raise ValidationError("A warning needs a message for the person")
+        _warn_author(db, report, staff, note.strip())
 
     report.status = ReportStatus.RESOLVED if action != ModerationActionKind.NONE else ReportStatus.DISMISSED
     report.reviewed_by = staff.id
@@ -327,6 +333,27 @@ def _remove_target(db: Session, report: Report) -> bool:
     return True
 
 
+def _warn_author(db: Session, report: Report, staff: User, message: str) -> None:
+    """Tell the person what a moderator decided, and leave the words in their notifications."""
+    from app.services import notifications as notification_service
+
+    row = _target_row(db, report.target_type, report.target_id)
+    if row is None:
+        return
+    author_id = _target_author(db, report.target_type, row)
+    if author_id is None or author_id == staff.id:
+        return
+    notification_service.notify(
+        db,
+        recipient_id=author_id,
+        kind=NotificationType.MODERATION,
+        actor_id=staff.id,
+        target_type=report.target_type,
+        target_id=report.target_id,
+        payload={"message": message, "report_id": str(report.id)},
+    )
+
+
 def _suspend_target(db: Session, report: Report, staff: User) -> bool:
     from datetime import timedelta
 
@@ -337,7 +364,7 @@ def _suspend_target(db: Session, report: Report, staff: User) -> bool:
     if author_id is None:
         return False
     user = db.get(User, author_id)
-    if user is None or user.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if user is None or user.is_staff:
         return False
     user.status = UserStatus.SUSPENDED
     user.suspended_until = now() + timedelta(days=SUSPENSION)

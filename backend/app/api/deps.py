@@ -110,6 +110,9 @@ OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 
 def require_roles(*roles: UserRole):
     allowed = set(roles)
+    # A super admin holds every permission an admin holds, without listing both everywhere.
+    if UserRole.ADMIN in allowed:
+        allowed.add(UserRole.SUPER_ADMIN)
 
     def _dependency(user: CurrentUser) -> User:
         if user.role not in allowed:
@@ -120,7 +123,9 @@ def require_roles(*roles: UserRole):
 
 
 AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
-StaffUser = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.MODERATOR))]
+SuperAdminUser = Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))]
+# The platform owner outranks an admin, so every staff surface is open to them too.
+StaffUser = Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR))]
 
 
 @dataclass
@@ -152,6 +157,7 @@ def user_agent_header(user_agent: str | None = Header(default=None)) -> str | No
 
 __all__ = [
     "AdminUser",
+    "SuperAdminUser",
     "AuthContext",
     "CurrentSession",
     "CurrentUser",

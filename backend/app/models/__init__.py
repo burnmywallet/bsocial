@@ -2,6 +2,7 @@
 
 from app.models.audit import AuditLog, EmailOutbox
 from app.models.auth import EmailToken, LoginEvent, RefreshToken, Session
+from app.models.banned_word import BannedWord
 from app.models.content import (
     Comment,
     ContainerMember,
@@ -32,6 +33,7 @@ from app.services.platform_settings import PlatformSetting
 __all__ = [
     "UserTitle",
     "AuditLog",
+    "BannedWord",
     "Comment",
     "Conversation",
     "ConversationParticipant",
@@ -72,9 +74,11 @@ __all__ = [
     "Session",
     "Story",
     "StoryView",
+    "TrendSignal",
     "TwoFactorBackupCode",
     "User",
     "UserSettings",
     "UserTitle",
 ]
 from app.models.titles import UserTitle
+from app.models.trend import TrendSignal

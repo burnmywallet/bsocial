@@ -77,6 +77,11 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         return self.totp_enabled_at is not None
 
     @property
+    def is_staff(self) -> bool:
+        """Whether this account works the product: a moderator, an admin, or the owner."""
+        return self.role in {UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR}
+
+    @property
     def has_password(self) -> bool:
         """Whether the person can sign in with an email and a password of their own."""
         return bool(self.password_hash) and self.password_hash != UNUSABLE_PASSWORD

@@ -36,7 +36,6 @@ from app.models.enums import (
     GroupJoinStatus,
     GroupPrivacy,
     MediaKind,
-    UserRole,
 )
 from app.schemas.content import PostCreate
 from app.schemas.groups import GroupOut
@@ -118,6 +117,10 @@ def create_group(
     cleaned_name = name.strip()
     if not 2 <= len(cleaned_name) <= MAX_NAME:
         raise ValidationError(f"A group name needs 2 to {MAX_NAME} characters")
+    from app.services import banned_words as word_service
+
+    word_service.enforce(db, actor=owner, text=cleaned_name, field="group name")
+    word_service.enforce(db, actor=owner, text=description, field="group description")
     if description and len(description) > MAX_DESCRIPTION:
         raise ValidationError(f"Descriptions must be {MAX_DESCRIPTION} characters or fewer")
     if rules and len(rules) > MAX_RULES:
@@ -156,7 +159,7 @@ def role_of(db: Session, group: Group, user: User | None) -> ContainerRole | Non
 def can_view_group(db: Session, group: Group, viewer: User | None) -> bool:
     if group.deleted_at is not None:
         return False
-    if viewer is not None and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if viewer is not None and viewer.is_staff:
         return True
     if group.privacy == GroupPrivacy.PUBLIC:
         return True

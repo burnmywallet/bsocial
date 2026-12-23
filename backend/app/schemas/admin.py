@@ -25,6 +25,94 @@ class AdminUserOut(BaseModel):
     moderation_reason: str | None = None
 
 
+class AdminLoginRow(BaseModel):
+    success: bool
+    method: str
+    ip_address: str | None = None
+    failure_reason: str | None = None
+    created_at: datetime
+
+
+class AdminUserDetail(AdminUserOut):
+    """One account, with the numbers an owner needs before deciding anything about it."""
+
+    has_password: bool
+    posts: int
+    comments: int
+    reports_against: int
+    reports_filed: int
+    reactions_given: int
+    active_sessions: int
+    recent_logins: list[AdminLoginRow]
+    recent_actions: list[ModerationActionOut]
+
+
+class AdminContentRow(BaseModel):
+    """One post or comment as the console lists it, removed or not."""
+
+    id: uuid.UUID
+    kind: str
+    excerpt: str
+    author_id: uuid.UUID
+    author_username: str
+    created_at: datetime
+    removed: bool
+    removed_at: datetime | None = None
+    report_count: int = 0
+
+
+class AdminContentPage(BaseModel):
+    items: list[AdminContentRow]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
+class AdminContainerRow(BaseModel):
+    id: uuid.UUID
+    container_id: uuid.UUID
+    kind: str
+    name: str
+    slug: str
+    owner_username: str
+    members: int
+    posts: int
+    removed: bool
+    created_at: datetime
+
+
+class AdminContainerPage(BaseModel):
+    items: list[AdminContainerRow]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
+class AdminTitleGrant(BaseModel):
+    key: str
+    year: int
+    ar: str
+    en: str
+    holders: int
+
+
+class AdminTitlePerson(BaseModel):
+    username: str
+    display_name: str
+    titles: list[dict]
+
+
+class AdminTitlesOut(BaseModel):
+    catalogue_size: int
+    granted_total: int
+    holders: int
+    catalogue: list[AdminTitleGrant]
+    recent: list[dict]
+    person: AdminTitlePerson | None = None
+
+
 class AdminStats(BaseModel):
     total_users: int
     active_users_30d: int
@@ -33,6 +121,15 @@ class AdminStats(BaseModel):
     suspended_users: int
     pending_reports: int = 0
     media_storage_bytes: int
+
+
+class TrendTopOut(BaseModel):
+    """One live weight, described well enough to read without opening anything else."""
+
+    target_type: str
+    label: str
+    weight: int
+    expires_at: datetime
 
 
 class Overview(BaseModel):
@@ -57,6 +154,9 @@ class Overview(BaseModel):
     reports_total: int
     media_storage_bytes: int
     media_files: int
+    total_reactions: int
+    trend_active: int
+    trend_top: list[TrendTopOut]
 
 
 class AnalyticsPoint(BaseModel):
@@ -65,6 +165,8 @@ class AnalyticsPoint(BaseModel):
     posts: int
     comments: int
     messages: int
+    reactions: int
+    reports: int
 
 
 class Analytics(BaseModel):

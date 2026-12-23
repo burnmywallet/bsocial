@@ -36,7 +36,6 @@ from app.models.enums import (
     FollowStatus,
     MediaKind,
     ReactionKind,
-    UserRole,
 )
 from app.schemas.content import CommentOut, PostCreate, PostOut, PostSource, PostUpdate, StickerOut
 from app.schemas.user import MediaOut
@@ -65,9 +64,28 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
 
 
 # ----------------------------------------------------------------------------- posts
+def _word_filter(db: Session, author: User, text: str) -> None:
+    """Run a post or a comment body through the owner's word list.
+
+    The list is empty until the owner fills it, so this costs one query on a write and
+    changes nothing for anybody until a rule exists.
+    """
+    from app.services import banned_words as word_service
+
+    word_service.enforce(db, actor=author, text=text, field="text")
+
+
+def _queue_review(db: Session, author: User, text: str, *, target_type: str, target_id) -> None:
+    """After the row exists, let a review rule put it in the moderation queue."""
+    from app.services import banned_words as word_service
+
+    word_service.queue_for_review(db, actor=author, text=text, target_type=target_type, target_id=target_id)
+
+
 def create_post(db: Session, author: User, payload: PostCreate) -> Post:
     container = permissions.user_container(db, author)
     permissions.require(db, author, permissions.Capability.CREATE, container=container)
+    _word_filter(db, author, payload.body)
 
     media_rows: list[MediaFile] = []
     for media_id in payload.media_ids:
@@ -108,6 +126,7 @@ def create_post(db: Session, author: User, payload: PostCreate) -> Post:
         db.add(PostMedia(post_id=post.id, media_id=media.id, position=position))
     db.flush()
     audit.record(db, action="content.post_created", actor_id=author.id, target_type="post", target_id=post.id)
+    _queue_review(db, author, payload.body, target_type="post", target_id=post.id)
     return post
 
 
@@ -202,6 +221,15 @@ def feed(db: Session, viewer: User, *, scope: str = "following", limit: int = 20
         if len(visible) >= limit:
             break
 
+    # The trend weighs in after the window is chosen: a boosted post rises inside what the
+    # reader was going to see anyway, a suppressed one falls behind it, and nothing new is
+    # pulled in or hidden. Only the discover scope is weighted - a personal feed stays the
+    # people you chose to follow, in the order they wrote.
+    if scope == "discover" and visible:
+        from app.services import trend as trend_service
+
+        visible = trend_service.rank(db, visible)
+
     next_cursor = None
     if len(visible) == limit:
         last = visible[-1].content
@@ -287,6 +315,7 @@ def add_content_comment(db: Session, user: User, content: Content, body: str, pa
                         *, target_type: str, target_id: uuid.UUID) -> Comment:
     """Add a comment to any content row (a post or a reel)."""
     _enforce_comment_policy(db, user, content)
+    _word_filter(db, user, body)
     permissions.require(db, user, permissions.Capability.COMMENT, content=content)
     if parent_id is not None:
         parent = db.get(Comment, parent_id)
@@ -296,6 +325,7 @@ def add_content_comment(db: Session, user: User, content: Content, body: str, pa
     db.add(comment)
     db.flush()
     audit.record(db, action="content.comment_created", actor_id=user.id, target_type="comment", target_id=comment.id)
+    _queue_review(db, user, body, target_type="comment", target_id=comment.id)
     _notify_comment(db, user, content, comment, parent_id, target_type=target_type, target_id=target_id)
     return comment
 
@@ -315,7 +345,7 @@ def get_comment(db: Session, comment_id: uuid.UUID, viewer: User | None) -> Comm
 
 
 def update_comment(db: Session, user: User, comment: Comment, body: str) -> Comment:
-    if comment.author_id != user.id and user.role not in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if comment.author_id != user.id and not user.is_staff:
         raise ForbiddenError("You can only edit your own comments")
     comment.body = body
     comment.edited_at = datetime.now(timezone.utc)
@@ -327,7 +357,7 @@ def delete_comment(db: Session, user: User, comment: Comment) -> None:
     content = db.get(Content, comment.content_id)
     allowed = (
         comment.author_id == user.id
-        or user.role in {UserRole.ADMIN, UserRole.MODERATOR}
+        or user.is_staff
         or (content is not None and permissions.can(db, user, permissions.Capability.MODERATE, content=content))
     )
     if not allowed:
@@ -616,7 +646,7 @@ def serialize_comments(db: Session, viewer: User | None, comments: list[Comment]
     out: list[CommentOut] = []
     for comment in comments:
         author = authors.get(comment.author_id)
-        is_staff = bool(viewer and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR})
+        is_staff = bool(viewer and viewer.is_staff)
         owns = bool(viewer and comment.author_id == viewer.id)
         out.append(
             CommentOut(

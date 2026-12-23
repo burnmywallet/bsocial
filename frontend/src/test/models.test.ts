@@ -87,6 +87,7 @@ describe('permissions', () => {
 
   it('keeps moderation to the roles the API accepts', () => {
     expect(canModerate({ id: 'u1', role: 'admin' })).toBe(true);
+    expect(canModerate({ id: 'u1', role: 'super_admin' })).toBe(true);
     expect(canModerate({ id: 'u1', role: 'moderator' })).toBe(true);
     expect(canModerate({ id: 'u1', role: 'user' })).toBe(false);
     expect(canModerate(null)).toBe(false);

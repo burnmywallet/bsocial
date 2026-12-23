@@ -16,9 +16,15 @@ import {
   AdminOverview,
   AdminTabs,
   EmailSettings,
+  ContainersPanel,
+  ContentPanel,
   ModerationHistory,
   PlatformSettings,
+  ReportsPanel,
+  Stat,
+  TitlesPanel,
   SystemPanel,
+  TrendPanel,
 } from './AdminDashboard';
 
 export function AdminPage() {
@@ -32,6 +38,7 @@ export function AdminPage() {
   const [reason, setReason] = useState('');
   const [days, setDays] = useState('');
   const [tab, setTab] = useState('overview');
+  const [detailId, setDetailId] = useState<string | null>(null);
 
   const stats = useQuery({ queryKey: ['admin-stats'], queryFn: () => api.admin.stats() });
   const users = useQuery({
@@ -39,6 +46,11 @@ export function AdminPage() {
     queryFn: () => api.admin.users({ q: query || undefined, status: status || undefined, limit: 20 }),
   });
   const logs = useQuery({ queryKey: ['admin-audit'], queryFn: () => api.admin.auditLogs(15, 0) });
+  const detail = useQuery({
+    queryKey: ['admin-user', detailId],
+    queryFn: () => api.admin.userDetail(detailId as string),
+    enabled: detailId !== null,
+  });
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
@@ -86,7 +98,12 @@ export function AdminPage() {
 
       <AdminTabs tab={tab} onChange={setTab} />
 
-      {tab === 'overview' ? <AdminOverview /> : null}
+      {tab === 'overview' ? <AdminOverview onOpenTrend={() => setTab('trend')} /> : null}
+      {tab === 'trend' ? <TrendPanel /> : null}
+      {tab === 'content' ? <ContentPanel /> : null}
+      {tab === 'reports' ? <ReportsPanel /> : null}
+      {tab === 'containers' ? <ContainersPanel /> : null}
+      {tab === 'titles' ? <TitlesPanel /> : null}
       {tab === 'moderation' ? <ModerationHistory /> : null}
             {tab === 'settings' ? (
         <div className="space-y-4">
@@ -182,6 +199,9 @@ export function AdminPage() {
                   <td className="py-2 text-muted">{row.last_login_at ? formatDateTime(row.last_login_at) : '—'}</td>
                   <td className="py-2">
                     <div className="flex flex-wrap gap-1.5">
+                      <Button size="sm" variant="ghost" onClick={() => setDetailId(row.id)}>
+                        {t('admin.details')}
+                      </Button>
                       {row.status === 'active' ? (
                         <>
                           <Button size="sm" variant="ghost" onClick={() => setTarget({ user: row, action: 'suspend' })}>
@@ -268,6 +288,88 @@ export function AdminPage() {
             />
           ) : null}
         </div>
+      </Modal>
+      <Modal
+        open={detailId !== null}
+        title={t('admin.userDetail')}
+        onClose={() => setDetailId(null)}
+        footer={
+          <Button variant="secondary" onClick={() => setDetailId(null)}>
+            {t('common.close')}
+          </Button>
+        }
+      >
+        {detail.isLoading || !detail.data ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (
+          <div className="space-y-3 text-xs">
+            <div>
+              <p className="text-sm font-semibold">
+                <bdi className="handle">@{detail.data.username}</bdi> · {detail.data.display_name}
+              </p>
+              <p className="text-muted">{detail.data.email}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-2">
+                <Badge tone={detail.data.status === 'active' ? 'success' : 'danger'}>{detail.data.status}</Badge>
+                <Badge tone="accent">{detail.data.role}</Badge>
+                <span className="text-muted">
+                  {detail.data.has_password ? t('admin.hasPassword') : t('admin.noPassword')}
+                </span>
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Stat label={t('admin.userPosts')} value={formatNumber(detail.data.posts)} />
+              <Stat label={t('admin.userComments')} value={formatNumber(detail.data.comments)} />
+              <Stat label={t('admin.reactionsGiven')} value={formatNumber(detail.data.reactions_given)} />
+              <Stat label={t('admin.activeSessions')} value={formatNumber(detail.data.active_sessions)} />
+              <Stat label={t('admin.reportsAgainst')} value={formatNumber(detail.data.reports_against)} />
+              <Stat label={t('admin.reportsFiled')} value={formatNumber(detail.data.reports_filed)} />
+              <Stat label={t('admin.joinedOn')} value={formatDateTime(detail.data.created_at)} />
+              <Stat
+                label={t('admin.lastLogin')}
+                value={detail.data.last_login_at ? formatDateTime(detail.data.last_login_at) : '—'}
+              />
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                {t('admin.signInHistory')}
+              </h3>
+              {detail.data.recent_logins.length === 0 ? (
+                <p className="mt-1 text-muted">{t('admin.noHistory')}</p>
+              ) : (
+                <ul className="mt-1 space-y-1">
+                  {detail.data.recent_logins.map((row, index) => (
+                    <li key={index} className="flex items-center gap-2">
+                      <Badge tone={row.success ? 'success' : 'danger'}>{row.method}</Badge>
+                      <span className="text-muted">{row.ip_address ?? '—'}</span>
+                      <span className="ms-auto text-muted">{formatDateTime(row.created_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                {t('admin.moderationOnAccount')}
+              </h3>
+              {detail.data.recent_actions.length === 0 ? (
+                <p className="mt-1 text-muted">{t('admin.noHistory')}</p>
+              ) : (
+                <ul className="mt-1 space-y-1">
+                  {detail.data.recent_actions.map((row) => (
+                    <li key={row.id} className="flex items-center gap-2">
+                      <Badge tone="accent">{row.action}</Badge>
+                      <span className="text-muted">{row.note ?? '—'}</span>
+                      <span className="ms-auto text-muted">{formatDateTime(row.created_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

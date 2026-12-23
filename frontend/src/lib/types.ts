@@ -1,4 +1,4 @@
-export type Role = 'user' | 'moderator' | 'admin';
+export type Role = 'user' | 'moderator' | 'admin' | 'super_admin';
 export type UserStatus = 'active' | 'suspended' | 'banned' | 'deactivated' | 'deleted';
 export type ProfileVisibility = 'public' | 'private';
 export type Audience = 'public' | 'followers' | 'private';
@@ -200,6 +200,9 @@ export interface AdminOverview {
   reports_total: number;
   media_storage_bytes: number;
   media_files: number;
+  total_reactions: number;
+  trend_active: number;
+  trend_top: { target_type: string; label: string; weight: number; expires_at: string }[];
 }
 
 export interface AnalyticsPoint {
@@ -208,6 +211,28 @@ export interface AnalyticsPoint {
   posts: number;
   comments: number;
   messages: number;
+  reactions: number;
+  reports: number;
+}
+
+export interface TrendSignal {
+  id: string;
+  target_type: 'post' | 'hashtag' | 'user';
+  target_id: string | null;
+  target_key: string | null;
+  weight: number;
+  reason: string;
+  expires_at: string;
+  created_by: string;
+}
+
+export interface TrendSignalInput {
+  target_type: 'post' | 'hashtag' | 'user';
+  target_id?: string | null;
+  target_key?: string | null;
+  weight: number;
+  reason: string;
+  hours: number;
 }
 
 export interface AdminAnalytics {
@@ -448,6 +473,86 @@ export interface AdminUser {
   moderation_reason: string | null;
 }
 
+export interface AdminUserDetail extends AdminUser {
+  has_password: boolean;
+  posts: number;
+  comments: number;
+  reports_against: number;
+  reports_filed: number;
+  reactions_given: number;
+  active_sessions: number;
+  recent_logins: {
+    success: boolean;
+    method: string;
+    ip_address: string | null;
+    failure_reason: string | null;
+    created_at: string;
+  }[];
+  recent_actions: ModerationAction[];
+}
+
+export interface AdminTitleGrant {
+  key: string;
+  year: number;
+  ar: string;
+  en: string;
+  holders: number;
+}
+
+export interface AdminTitles {
+  catalogue_size: number;
+  granted_total: number;
+  holders: number;
+  catalogue: AdminTitleGrant[];
+  recent: { username: string; year: number; title_ar: string; title_en: string; awarded_at: string }[];
+  person: {
+    username: string;
+    display_name: string;
+    titles: { year: number; ar: string; en: string; awarded_at: string }[];
+  } | null;
+}
+
+export interface AdminContainerRow {
+  id: string;
+  container_id: string;
+  kind: 'page' | 'group';
+  name: string;
+  slug: string;
+  owner_username: string;
+  members: number;
+  posts: number;
+  removed: boolean;
+  created_at: string;
+}
+
+export interface AdminContainerPage {
+  items: AdminContainerRow[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
+export interface AdminContentRow {
+  id: string;
+  kind: 'post' | 'comment';
+  excerpt: string;
+  author_id: string;
+  author_username: string;
+  created_at: string;
+  removed: boolean;
+  removed_at: string | null;
+  report_count: number;
+}
+
+export interface AdminContentPage {
+  items: AdminContentRow[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
 export interface AdminStats {
   total_users: number;
   active_users_30d: number;
@@ -571,7 +676,8 @@ export type NotificationType =
   | 'message'
   | 'follow'
   | 'friend_request'
-  | 'friend_accepted';
+  | 'friend_accepted'
+  | 'moderation';
 
 export interface AppNotification {
   id: string;

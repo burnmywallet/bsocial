@@ -10,7 +10,13 @@ import type {
   ModerationAction,
   PlatformSettingItem,
   AdminUser,
+  AdminUserDetail,
+  AdminContainerPage,
+  AdminTitles,
+  AdminContentPage,
   AuditLog,
+  TrendSignal,
+  TrendSignalInput,
   AuthResponse,
   EmailSettingsInput,
   EmailTestResult,
@@ -437,7 +443,10 @@ export const api = {
     summary: () =>
       rawRequest<{ by_status: Record<string, number>; open_total: number }>('/moderation/reports/summary'),
     review: (id: string) => rawRequest<Report>(`/moderation/reports/${id}/review`, { method: 'POST' }),
-    resolve: (id: string, input: { action: 'none' | 'remove_content' | 'suspend_user'; note?: string | null }) =>
+    resolve: (
+      id: string,
+      input: { action: 'none' | 'warn' | 'remove_content' | 'suspend_user'; note?: string | null },
+    ) =>
       rawRequest<Report>(`/moderation/reports/${id}/resolve`, { method: 'POST', body: input }),
   },
   pages: {
@@ -573,6 +582,7 @@ export const api = {
     stats: () => rawRequest<AdminStats>('/admin/stats'),
     auditLogs: (limit = 20, offset = 0) =>
       rawRequest<Page<AuditLog>>(`/admin/audit-logs?limit=${limit}&offset=${offset}`),
+    userDetail: (id: string) => rawRequest<AdminUserDetail>(`/admin/users/${id}`),
     suspend: (id: string, reason: string, days?: number) =>
       rawRequest<AdminUser>(`/admin/users/${id}/suspend`, { method: 'POST', body: { reason, days } }),
     ban: (id: string, reason: string) =>
@@ -590,6 +600,36 @@ export const api = {
       rawRequest<AdminEmailSettings>('/admin/email-settings', { method: 'PUT', body: values }),
     testEmail: (to?: string) =>
       rawRequest<EmailTestResult>('/admin/email-settings/test', { method: 'POST', body: to ? { to } : {} }),
+    content: (params: { kind?: string; state?: string; q?: string; limit?: number; offset?: number }) => {
+      const search = new URLSearchParams();
+      if (params.kind && params.kind !== 'all') search.set('kind', params.kind);
+      if (params.state && params.state !== 'all') search.set('state', params.state);
+      if (params.q) search.set('q', params.q);
+      search.set('limit', String(params.limit ?? 30));
+      search.set('offset', String(params.offset ?? 0));
+      return rawRequest<AdminContentPage>(`/admin/content?${search.toString()}`);
+    },
+    removeContent: (kind: string, id: string) =>
+      rawRequest<{ message: string }>(`/admin/content/${kind}/${id}/remove`, { method: 'POST' }),
+    restoreContent: (kind: string, id: string) =>
+      rawRequest<{ message: string }>(`/admin/content/${kind}/${id}/restore`, { method: 'POST' }),
+    containers: (params: { kind?: string; state?: string; q?: string; limit?: number; offset?: number }) => {
+      const search = new URLSearchParams();
+      if (params.kind && params.kind !== 'all') search.set('kind', params.kind);
+      if (params.state) search.set('state', params.state);
+      if (params.q) search.set('q', params.q);
+      search.set('limit', String(params.limit ?? 25));
+      search.set('offset', String(params.offset ?? 0));
+      return rawRequest<AdminContainerPage>(`/admin/containers?${search.toString()}`);
+    },
+    removeContainer: (kind: string, containerId: string) =>
+      rawRequest<{ message: string }>(`/admin/containers/${kind}/${containerId}/remove`, { method: 'POST' }),
+    titles: (q?: string) =>
+      rawRequest<AdminTitles>(`/admin/titles${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    trend: () => rawRequest<TrendSignal[]>('/admin/trend'),
+    setTrend: (input: TrendSignalInput) =>
+      rawRequest<TrendSignal>('/admin/trend', { method: 'POST', body: input }),
+    clearTrend: (id: string) => rawRequest<{ message: string }>(`/admin/trend/${id}`, { method: 'DELETE' }),
     health: () => rawRequest<AdminHealth>('/admin/health'),
     jobs: () => rawRequest<AdminJobs>('/admin/jobs'),
   },
