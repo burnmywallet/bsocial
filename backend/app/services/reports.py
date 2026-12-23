@@ -11,11 +11,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.models import (
+    AuditLog,
     Comment,
     Group,
     ModerationAction,
@@ -441,7 +442,125 @@ def report_out(db: Session, staff: User, report: Report) -> dict:
     }
 
 
+def case_file(db: Session, staff: User, report: Report) -> dict:
+    """Everything a printed case file shows: the report, both people, and the trail behind it.
+
+    It is the same material the queue shows, plus the decisions already taken on the author's
+    account, so a printed sheet can stand on its own outside the app. It carries no email
+    address and no private profile field: staff read this file, they do not need the person's
+    contact details to judge a report.
+    """
+    if not is_staff(staff):
+        raise ForbiddenError("Only staff can open a case file")
+
+    reporter = db.get(User, report.reporter_id)
+    target = report_out(db, staff, report)
+
+    author_id = None
+    row = _target_row(db, report.target_type, report.target_id)
+    if row is not None:
+        author_id = _target_author(db, report.target_type, row)
+    author = db.get(User, author_id) if author_id is not None else None
+
+    history: list[dict] = []
+    if author is not None:
+        # What was already decided on this account. The audit trail is the one place that
+        # keeps those decisions after the report rows move on, and it is where a suspension
+        # or a reinstatement is written down.
+        rows = db.scalars(
+            select(AuditLog)
+            .where(
+                AuditLog.target_type == "user",
+                AuditLog.target_id == str(author.id),
+                # Decisions about the account, not everything that ever happened to it:
+                # a signup or a password change says nothing about how they behaved.
+                or_(
+                    AuditLog.action.like("admin.user_%"),
+                    AuditLog.action.like("reports.user_%"),
+                ),
+            )
+            .order_by(AuditLog.created_at.desc())
+            .limit(10)
+        ).all()
+        history = [_account_decision_out(db, row) for row in rows]
+
+    decisions = db.scalars(
+        select(ModerationAction)
+        .where(ModerationAction.report_id == report.id)
+        .order_by(ModerationAction.created_at.asc())
+    ).all()
+
+    timeline = [{"step": "filed", "at": report.created_at, "by": _handle(reporter)}]
+    if report.reviewed_at is not None:
+        reviewer = db.get(User, report.reviewed_by) if report.reviewed_by else None
+        timeline.append({"step": "decided", "at": report.reviewed_at, "by": _handle(reviewer)})
+
+    return {
+        "reference": f"BS-{report.id.hex[:8].upper()}",
+        "generated_at": now(),
+        "report": {
+            "id": report.id,
+            "reason": report.reason,
+            "details": report.details,
+            "excerpt": report.excerpt,
+            "status": report.status,
+            "created_at": report.created_at,
+            "reviewed_at": report.reviewed_at,
+            "resolution_note": report.resolution_note,
+        },
+        "target": {
+            "type": report.target_type,
+            "id": report.target_id,
+            "state": target["target_state"],
+            "text": target["target_text"],
+        },
+        "reporter": _person_out(reporter),
+        "author": _person_out(author),
+        "decisions": [_decision_out(db, row) for row in decisions],
+        "history": history,
+        "timeline": timeline,
+    }
+
+
+def _handle(user: User | None) -> str | None:
+    return user.username if user is not None else None
+
+
+def _person_out(user: User | None) -> dict | None:
+    if user is None:
+        return None
+    return {
+        "username": user.username,
+        "display_name": user.profile.display_name if user.profile is not None else user.username,
+        "status": user.status,
+        "created_at": user.created_at,
+        "suspended_until": user.suspended_until,
+    }
+
+
+def _account_decision_out(db: Session, row: AuditLog) -> dict:
+    moderator = db.get(User, row.actor_id) if row.actor_id else None
+    reason = (row.metadata_json or {}).get("reason") if row.metadata_json else None
+    return {
+        "action": row.action,
+        "note": reason,
+        "at": row.created_at,
+        "moderator": _handle(moderator),
+    }
+
+
+def _decision_out(db: Session, row: ModerationAction) -> dict:
+    moderator = db.get(User, row.moderator_id) if row.moderator_id else None
+    return {
+        "action": row.action,
+        "note": row.note,
+        "at": row.created_at,
+        "moderator": _handle(moderator),
+    }
+
+
 __all__ = [
+    "case_file",
     "file_report",
     "get_report",
     "is_staff",

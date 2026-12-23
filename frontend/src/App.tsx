@@ -65,6 +65,9 @@ const PrivacySettingsPage = lazy(() =>
   import('@/features/settings/PrivacySettingsPage').then((m) => ({ default: m.PrivacySettingsPage })),
 );
 const AdminPage = lazy(() => import('@/features/admin/AdminPage').then((m) => ({ default: m.AdminPage })));
+const CaseFilePage = lazy(() =>
+  import('@/features/moderation/CaseFilePage').then((m) => ({ default: m.CaseFilePage })),
+);
 
 export function App() {
   return (
@@ -177,6 +180,14 @@ export function App() {
             <AppShell>
               <ModerationPage />
             </AppShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/moderation/:id/case-file"
+        element={
+          <ProtectedRoute>
+            <CaseFilePage />
           </ProtectedRoute>
         }
       />

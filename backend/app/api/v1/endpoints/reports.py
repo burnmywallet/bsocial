@@ -80,6 +80,13 @@ def moderation_summary(db: DbSession, staff: StaffUser) -> ModerationSummary:
     return ModerationSummary(**report_service.summary(db, staff))
 
 
+@router.get("/moderation/reports/{report_id}/case-file")
+def case_file(report_id: uuid.UUID, db: DbSession, staff: StaffUser) -> dict:
+    """One report as a printed sheet: what was reported, by whom, against whom, and the trail."""
+    report = report_service.get_report(db, staff, report_id)
+    return report_service.case_file(db, staff, report)
+
+
 @router.post("/moderation/reports/{report_id}/review", response_model=ReportOut)
 def start_review(report_id: uuid.UUID, db: DbSession, staff: StaffUser) -> ReportOut:
     report = report_service.start_review(db, staff, report_service.get_report(db, staff, report_id))

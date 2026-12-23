@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Printer, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Report, ReportStatus } from '@/lib/types';
 import { Avatar } from '@/components/ui/Avatar';
@@ -99,6 +100,13 @@ export function ModerationPage() {
           >
             {t('reports.suspend')}
           </Button>
+          <Link
+            to={`/moderation/${report.id}/case-file`}
+            className="btn btn-ghost btn-sm inline-flex items-center gap-1.5"
+          >
+            <Printer className="h-4 w-4" aria-hidden />
+            {t('caseFile.title')}
+          </Link>
         </div>
       </div>
     );
