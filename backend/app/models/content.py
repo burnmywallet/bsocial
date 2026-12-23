@@ -107,6 +107,8 @@ class Content(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_content_container_created", "container_id", "created_at"),
         Index("ix_content_author_created", "author_id", "created_at"),
         Index("ix_content_feed", "stream_channel", "created_at"),
+        # The discover feed reads live content newest first and stops at a page.
+        Index("ix_content_recent", "created_at", "id", postgresql_where=text("deleted_at IS NULL")),
     )
 
 
@@ -207,7 +209,11 @@ class SavedPost(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Uuid(as_uuid=True), ForeignKey("content.id", ondelete="CASCADE"), nullable=False
     )
 
-    __table_args__ = (UniqueConstraint("user_id", "content_id", name="uq_saved_posts_user_content"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "content_id", name="uq_saved_posts_user_content"),
+        # A person's saved list is their own rows, newest first.
+        Index("ix_saved_posts_user_created", "user_id", "created_at"),
+    )
 
 
 class HiddenPost(Base, UUIDPrimaryKeyMixin, TimestampMixin):
