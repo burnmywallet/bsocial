@@ -118,3 +118,25 @@ def test_the_platform_owner_can_read_the_moderation_queue(client, db, user, seco
     response = client.get("/api/v1/moderation/reports", headers=auth_headers(owner["access_token"]))
     assert response.status_code == 200, response.text
     assert "items" in response.json()
+
+
+def test_the_owner_can_moderate_content_that_is_not_theirs(client, db, user, second_user):
+    """Every place that used to list admin and moderator by hand now includes the owner."""
+    from app.models import User
+    from app.models.enums import UserRole
+
+    owner = register_user(client)
+    row = db.get(User, owner["user"]["id"])
+    row.role = UserRole.SUPER_ADMIN
+    db.commit()
+    post = _post(client, user, "someone else's post")
+
+    comment = client.post(
+        f"/api/v1/posts/{post['id']}/comments",
+        json={"body": "someone else's comment"},
+        headers=auth_headers(user["access_token"]),
+    ).json()
+    deleted = client.delete(
+        f"/api/v1/comments/{comment['id']}", headers=auth_headers(owner["access_token"])
+    )
+    assert deleted.status_code == 200, deleted.text

@@ -31,7 +31,6 @@ from app.models.enums import (
     ReportReason,
     ReportStatus,
     ReportTarget,
-    UserRole,
     UserStatus,
 )
 from app.services import audit, permissions
@@ -182,7 +181,7 @@ def my_reports(db: Session, reporter: User, *, limit: int = 20, offset: int = 0)
 
 
 def is_staff(user: User) -> bool:
-    return user.role in {UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR}
+    return user.is_staff
 
 
 def queue(
@@ -337,7 +336,7 @@ def _suspend_target(db: Session, report: Report, staff: User) -> bool:
     if author_id is None:
         return False
     user = db.get(User, author_id)
-    if user is None or user.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if user is None or user.is_staff:
         return False
     user.status = UserStatus.SUSPENDED
     user.suspended_until = now() + timedelta(days=SUSPENSION)

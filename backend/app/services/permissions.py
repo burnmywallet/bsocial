@@ -20,7 +20,6 @@ from app.models.enums import (
     ContainerKind,
     ContainerRole,
     FollowStatus,
-    UserRole,
     UserStatus,
 )
 from app.services import profiles as profile_service
@@ -267,7 +266,7 @@ def can_view_content(
         return False
     if viewer is not None and viewer.id == author.id:
         return True
-    if viewer is not None and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if viewer is not None and viewer.is_staff:
         return True
     if author.status != UserStatus.ACTIVE:
         return False
@@ -368,7 +367,7 @@ def can(
 ) -> bool:
     if user is None or user.status != UserStatus.ACTIVE:
         return False
-    if user.role in {UserRole.ADMIN, UserRole.MODERATOR} and capability in {
+    if user.is_staff and capability in {
         Capability.VIEW,
         Capability.EDIT,
         Capability.DELETE,

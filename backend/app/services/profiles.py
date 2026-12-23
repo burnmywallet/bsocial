@@ -234,7 +234,7 @@ def can_comment(db: Session, author: User, viewer: User | None, ctx=None) -> boo
     """
     if viewer is None:
         return False
-    if viewer.id == author.id or viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if viewer.id == author.id or viewer.is_staff:
         return True
     policy = author.settings.who_can_comment
     if policy == "nobody":

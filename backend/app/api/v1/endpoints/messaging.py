@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.core.rate_limit import enforce
 from app.models import Message, User
-from app.models.enums import UserRole, UserStatus
+from app.models.enums import UserStatus
 from app.schemas.common import Message as MessageResponse
 from app.schemas.messaging import (
     ConversationCreate,
@@ -112,7 +112,7 @@ def _target(username: str, db: DbSession, viewer: User) -> User:
     target = auth_service.get_user_by_username(db, username)
     if target is None:
         raise NotFoundError("Account not found")
-    if target.status != UserStatus.ACTIVE and viewer.role not in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if target.status != UserStatus.ACTIVE and not viewer.is_staff:
         raise NotFoundError("Account not found")
     return target
 

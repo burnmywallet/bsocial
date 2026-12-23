@@ -36,7 +36,6 @@ from app.models.enums import (
     GroupJoinStatus,
     GroupPrivacy,
     MediaKind,
-    UserRole,
 )
 from app.schemas.content import PostCreate
 from app.schemas.groups import GroupOut
@@ -160,7 +159,7 @@ def role_of(db: Session, group: Group, user: User | None) -> ContainerRole | Non
 def can_view_group(db: Session, group: Group, viewer: User | None) -> bool:
     if group.deleted_at is not None:
         return False
-    if viewer is not None and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if viewer is not None and viewer.is_staff:
         return True
     if group.privacy == GroupPrivacy.PUBLIC:
         return True

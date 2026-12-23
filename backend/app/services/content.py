@@ -36,7 +36,6 @@ from app.models.enums import (
     FollowStatus,
     MediaKind,
     ReactionKind,
-    UserRole,
 )
 from app.schemas.content import CommentOut, PostCreate, PostOut, PostSource, PostUpdate, StickerOut
 from app.schemas.user import MediaOut
@@ -346,7 +345,7 @@ def get_comment(db: Session, comment_id: uuid.UUID, viewer: User | None) -> Comm
 
 
 def update_comment(db: Session, user: User, comment: Comment, body: str) -> Comment:
-    if comment.author_id != user.id and user.role not in {UserRole.ADMIN, UserRole.MODERATOR}:
+    if comment.author_id != user.id and not user.is_staff:
         raise ForbiddenError("You can only edit your own comments")
     comment.body = body
     comment.edited_at = datetime.now(timezone.utc)
@@ -358,7 +357,7 @@ def delete_comment(db: Session, user: User, comment: Comment) -> None:
     content = db.get(Content, comment.content_id)
     allowed = (
         comment.author_id == user.id
-        or user.role in {UserRole.ADMIN, UserRole.MODERATOR}
+        or user.is_staff
         or (content is not None and permissions.can(db, user, permissions.Capability.MODERATE, content=content))
     )
     if not allowed:
@@ -647,7 +646,7 @@ def serialize_comments(db: Session, viewer: User | None, comments: list[Comment]
     out: list[CommentOut] = []
     for comment in comments:
         author = authors.get(comment.author_id)
-        is_staff = bool(viewer and viewer.role in {UserRole.ADMIN, UserRole.MODERATOR})
+        is_staff = bool(viewer and viewer.is_staff)
         owns = bool(viewer and comment.author_id == viewer.id)
         out.append(
             CommentOut(
