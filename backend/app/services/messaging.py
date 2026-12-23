@@ -191,14 +191,19 @@ def list_conversations(
     mine = select(ConversationParticipant.conversation_id).where(
         ConversationParticipant.user_id == user.id,
         ConversationParticipant.left_at.is_(None),
-        # a pending or declined request is not part of the ordinary inbox
-        Conversation.request_status == MessageRequestStatus.ACCEPTED,
     )
-    total = int(db.scalar(select(func.count()).select_from(Conversation).where(Conversation.id.in_(mine))) or 0)
+    # A pending or declined request is not part of the ordinary inbox. The condition
+    # belongs on the outer conversation, not inside the subquery: inside it, the subquery
+    # reads a column of the row being filtered, so Postgres runs it once per conversation
+    # in the table instead of once for the person asking.
+    accepted = Conversation.request_status == MessageRequestStatus.ACCEPTED
+    total = int(
+        db.scalar(select(func.count()).select_from(Conversation).where(Conversation.id.in_(mine), accepted)) or 0
+    )
     rows = list(
         db.scalars(
             select(Conversation)
-            .where(Conversation.id.in_(mine))
+            .where(Conversation.id.in_(mine), accepted)
             .order_by(Conversation.last_message_at.desc().nullslast(), Conversation.created_at.desc())
             .limit(limit)
             .offset(offset)
