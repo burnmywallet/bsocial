@@ -21,6 +21,7 @@ from app.schemas.admin import (
     AdminUserOut,
     AuditLogOut,
     BanRequest,
+    ModerationActionOut,
     SuspendRequest,
 )
 from app.schemas.common import Page

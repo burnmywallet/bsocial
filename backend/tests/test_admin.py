@@ -164,3 +164,31 @@ def test_an_unknown_account_is_a_404(client, db, user):
     missing = "00000000-0000-0000-0000-000000000000"
     response = client.get(f"/api/v1/admin/users/{missing}", headers=auth_headers(staff["access_token"]))
     assert response.status_code == 404
+
+
+def test_a_user_detail_lists_the_decisions_taken_on_the_account(client, db, user, second_user):
+    """A decision on an account has to be visible on that account, not only in the history."""
+    from app.models import ModerationAction
+    from app.models.enums import ModerationActionKind, ReportTarget
+
+    staff = register_user(client)
+    make_admin(db, staff["user"]["id"])
+    db.add(
+        ModerationAction(
+            moderator_id=staff["user"]["id"],
+            report_id=None,
+            target_type=ReportTarget.USER,
+            target_id=user["user"]["id"],
+            action=ModerationActionKind.SUSPEND_USER,
+            note="a warning about the display name",
+        )
+    )
+    db.commit()
+
+    detail = client.get(f"/api/v1/admin/users/{user['user']['id']}", headers=auth_headers(staff["access_token"]))
+
+    assert detail.status_code == 200, detail.text
+    actions = detail.json()["recent_actions"]
+    assert actions and actions[0]["action"] == "suspend_user"
+    assert actions[0]["note"] == "a warning about the display name"
+    assert actions[0]["moderator_username"] == staff["user"]["username"]
