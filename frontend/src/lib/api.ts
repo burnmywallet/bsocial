@@ -84,6 +84,7 @@ let refreshInFlight: Promise<{ access_token: string; expires_in: number }> | nul
 const rawRequest = request;
 
 export const api = {
+  config: () => rawRequest<{ post_media_limit: number }>('/config', { auth: false }),
   stickers: {
     list: () => rawRequest<StickerCatalogue>('/stickers'),
   },

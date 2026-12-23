@@ -47,6 +47,14 @@ DEFINITIONS: dict[str, dict[str, Any]] = {
         "min": 1,
         "max": 64,
     },
+    "post_media_limit": {
+        "kind": "int",
+        "default": 10,
+        "label": "Attachments on one post",
+        "help": "How many images or files a single post may carry. The composer and the API read this one number.",
+        "min": 1,
+        "max": 10,
+    },
     "media_max_video_mb": {
         "kind": "int",
         "default": app_settings.media_max_video_mb,

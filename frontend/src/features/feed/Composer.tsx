@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Globe2, ImagePlus, Lock, Smile, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
@@ -49,11 +50,15 @@ export function Composer({
   const [stickerOpen, setStickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  // The owner sets how many attachments a post may carry; the composer stops at the same
+  // number the API enforces instead of keeping its own copy of it.
+  const config = useQuery({ queryKey: ['public-config'], queryFn: () => api.config(), staleTime: 5 * 60 * 1000 });
+  const mediaLimit = config.data?.post_media_limit ?? 4;
   const stickerButton = useRef<HTMLButtonElement>(null);
 
   async function addFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
-    const room = 4 - media.length;
+    const room = mediaLimit - media.length;
     if (room <= 0) {
       setError(t('feed.mediaLimit'));
       return;
