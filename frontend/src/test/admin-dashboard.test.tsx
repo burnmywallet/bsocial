@@ -11,6 +11,7 @@ import {
   PlatformSettings,
   SystemPanel,
   TrendPanel,
+  ContentPanel,
 } from '@/features/admin/AdminDashboard';
 
 const overviewMock = vi.fn();
@@ -23,6 +24,9 @@ const jobsMock = vi.fn();
 const emailSettingsMock = vi.fn();
 const saveEmailSettingsMock = vi.fn();
 const testEmailMock = vi.fn();
+const contentMock = vi.fn();
+const removeContentMock = vi.fn();
+const restoreContentMock = vi.fn();
 const trendMock = vi.fn();
 const setTrendMock = vi.fn();
 const clearTrendMock = vi.fn();
@@ -41,6 +45,9 @@ vi.mock('@/lib/api', () => ({
       emailSettings: () => emailSettingsMock(),
       saveEmailSettings: (...args: unknown[]) => saveEmailSettingsMock(...args),
       testEmail: (...args: unknown[]) => testEmailMock(...args),
+      content: (...args: unknown[]) => contentMock(...args),
+      removeContent: (...args: unknown[]) => removeContentMock(...args),
+      restoreContent: (...args: unknown[]) => restoreContentMock(...args),
       trend: () => trendMock(),
       setTrend: (...args: unknown[]) => setTrendMock(...args),
       clearTrend: (...args: unknown[]) => clearTrendMock(...args),
@@ -164,6 +171,38 @@ describe('admin dashboard', () => {
       env_available: false,
     });
     saveEmailSettingsMock.mockReset().mockResolvedValue({});
+    contentMock.mockReset().mockResolvedValue({
+      items: [
+        {
+          id: 'p1',
+          kind: 'post',
+          excerpt: 'a post that was removed',
+          author_id: 'u1',
+          author_username: 'nour',
+          created_at: new Date('2026-12-20T09:00:00Z').toISOString(),
+          removed: true,
+          removed_at: new Date('2026-12-21T09:00:00Z').toISOString(),
+          report_count: 2,
+        },
+        {
+          id: 'c1',
+          kind: 'comment',
+          excerpt: 'a comment that is still here',
+          author_id: 'u2',
+          author_username: 'mona',
+          created_at: new Date('2026-12-20T10:00:00Z').toISOString(),
+          removed: false,
+          removed_at: null,
+          report_count: 0,
+        },
+      ],
+      total: 2,
+      limit: 25,
+      offset: 0,
+      has_more: false,
+    });
+    removeContentMock.mockReset().mockResolvedValue({ message: 'ok' });
+    restoreContentMock.mockReset().mockResolvedValue({ message: 'ok' });
     trendMock.mockReset().mockResolvedValue([
       {
         id: 't1',
@@ -227,6 +266,22 @@ describe('admin dashboard', () => {
         hours: 72,
       }),
     );
+  });
+
+  it('keeps a removed post on the list and says when it was removed', async () => {
+    wrap(<ContentPanel />);
+    expect(await screen.findByText('a post that was removed')).toBeInTheDocument();
+    expect(screen.getByText(/removed from the product/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /put back/i })).toBeInTheDocument();
+  });
+
+  it('removes live content and puts removed content back', async () => {
+    wrap(<ContentPanel />);
+    await screen.findByText('a comment that is still here');
+    fireEvent.click(screen.getByRole('button', { name: /^remove$/i }));
+    await waitFor(() => expect(removeContentMock).toHaveBeenCalledWith('comment', 'c1'));
+    fireEvent.click(screen.getByRole('button', { name: /put back/i }));
+    await waitFor(() => expect(restoreContentMock).toHaveBeenCalledWith('post', 'p1'));
   });
 
   it('removes a weight before it expires', async () => {

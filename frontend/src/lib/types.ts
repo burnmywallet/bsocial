@@ -491,6 +491,26 @@ export interface AdminUserDetail extends AdminUser {
   recent_actions: ModerationAction[];
 }
 
+export interface AdminContentRow {
+  id: string;
+  kind: 'post' | 'comment';
+  excerpt: string;
+  author_id: string;
+  author_username: string;
+  created_at: string;
+  removed: boolean;
+  removed_at: string | null;
+  report_count: number;
+}
+
+export interface AdminContentPage {
+  items: AdminContentRow[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
 export interface AdminStats {
   total_users: number;
   active_users_30d: number;

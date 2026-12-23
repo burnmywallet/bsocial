@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Activity, BarChart3, Database, Flag, Flame, HardDrive, Mail, Settings2, ShieldAlert } from 'lucide-react';
+import { Activity, BarChart3, Database, FileText, Flag, Flame, HardDrive, Mail, Settings2, ShieldAlert } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { EmailSettingsInput, EmailTestResult } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
@@ -771,6 +771,171 @@ export function TrendPanel() {
   );
 }
 
+
+/**
+ * Every post and comment, removed ones included.
+ *
+ * A removed row stays on this list with the moment it was removed, so a decision can be
+ * reviewed and undone; nothing leaves the record because it left the feed.
+ */
+export function ContentPanel() {
+  const { t, formatDateTime, formatNumber } = useI18n();
+  const { push } = useToast();
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState('all');
+  const [state, setState] = useState('all');
+  const [term, setTerm] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const limit = 25;
+
+  const content = useQuery({
+    queryKey: ['admin-content', kind, state, query, page],
+    queryFn: () => api.admin.content({ kind, state, q: query || undefined, limit, offset: page * limit }),
+  });
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-content'] });
+
+  const remove = useMutation({
+    mutationFn: (row: { kind: string; id: string }) => api.admin.removeContent(row.kind, row.id),
+    onSuccess: async () => {
+      await invalidate();
+      push(t('admin.contentRemovedToast'), 'success');
+    },
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
+  });
+
+  const restore = useMutation({
+    mutationFn: (row: { kind: string; id: string }) => api.admin.restoreContent(row.kind, row.id),
+    onSuccess: async () => {
+      await invalidate();
+      push(t('admin.contentRestored'), 'success');
+    },
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
+  });
+
+  const rows = content.data?.items ?? [];
+  const total = content.data?.total ?? 0;
+
+  return (
+    <div className="space-y-4">
+      <section className="card p-5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-sm font-semibold">{t('admin.contentTitle')}</h2>
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setPage(0);
+              setQuery(term.trim());
+            }}
+          >
+            <select className="input max-w-[9rem]" value={kind} onChange={(event) => { setKind(event.target.value); setPage(0); }}>
+              <option value="all">{t('admin.contentAllKinds')}</option>
+              <option value="post">{t('admin.contentPosts')}</option>
+              <option value="comment">{t('admin.contentComments')}</option>
+            </select>
+            <select className="input max-w-[10rem]" value={state} onChange={(event) => { setState(event.target.value); setPage(0); }}>
+              <option value="all">{t('admin.contentAllStates')}</option>
+              <option value="live">{t('admin.contentLive')}</option>
+              <option value="removed">{t('admin.contentRemoved')}</option>
+            </select>
+            <input
+              className="input max-w-[16rem]"
+              placeholder={t('admin.contentSearch')}
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+              aria-label={t('admin.contentSearch')}
+            />
+            <Button size="sm" type="submit">
+              {t('common.search')}
+            </Button>
+          </form>
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          {formatNumber(total)} {t('admin.contentCount')}
+        </p>
+
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-start text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-2 text-start font-medium">{t('admin.contentKind')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.contentText')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.contentAuthor')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.contentWhen')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.reportsSeries')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {content.isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-4">
+                    <Skeleton className="h-6 w-full" />
+                  </td>
+                </tr>
+              ) : null}
+              {rows.map((row) => (
+                <tr key={`${row.kind}-${row.id}`} className="border-t">
+                  <td className="py-2">
+                    <Badge tone={row.kind === 'post' ? 'accent' : 'neutral'}>{row.kind}</Badge>
+                  </td>
+                  <td className="max-w-[26rem] py-2">
+                    <span className={row.removed ? 'text-muted line-through' : ''}>{row.excerpt || '—'}</span>
+                    {row.removed ? (
+                      <span className="mt-1 block text-[11px] text-[color:var(--danger)]">
+                        {t('admin.contentWasRemoved')}
+                        {row.removed_at ? ` · ${formatDateTime(row.removed_at)}` : ''}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="py-2 text-muted">
+                    <bdi className="handle">@{row.author_username}</bdi>
+                  </td>
+                  <td className="py-2 text-muted">{formatDateTime(row.created_at)}</td>
+                  <td className="py-2 text-muted">{row.report_count}</td>
+                  <td className="py-2">
+                    {row.removed ? (
+                      <Button size="sm" variant="secondary" onClick={() => restore.mutate({ kind: row.kind, id: row.id })}>
+                        {t('admin.contentRestore')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="ghost" onClick={() => remove.mutate({ kind: row.kind, id: row.id })}>
+                        {t('admin.contentRemove')}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!content.isLoading && rows.length === 0 ? (
+            <p className="py-4 text-xs text-muted">{t('admin.empty')}</p>
+          ) : null}
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs">
+          <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(Math.max(0, page - 1))}>
+            {t('common.back')}
+          </Button>
+          <span className="text-muted">
+            {page * limit + 1}–{page * limit + rows.length}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!content.data?.has_more}
+            onClick={() => setPage(page + 1)}
+          >
+            {t('common.confirm')}
+          </Button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function AdminTabs({
   tab,
   onChange,
@@ -782,6 +947,7 @@ export function AdminTabs({
   const tabs: { value: string; label: string; icon: React.ReactNode }[] = [
     { value: 'overview', label: t('admin.overview'), icon: <BarChart3 className="h-4 w-4" /> },
     { value: 'users', label: t('admin.users'), icon: <Activity className="h-4 w-4" /> },
+    { value: 'content', label: t('admin.contentTab'), icon: <FileText className="h-4 w-4" /> },
     { value: 'trend', label: t('admin.trendTab'), icon: <Flame className="h-4 w-4" /> },
     { value: 'moderation', label: t('admin.moderationHistory'), icon: <Flag className="h-4 w-4" /> },
     { value: 'settings', label: t('admin.platformSettings'), icon: <Settings2 className="h-4 w-4" /> },

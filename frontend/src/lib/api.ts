@@ -11,6 +11,7 @@ import type {
   PlatformSettingItem,
   AdminUser,
   AdminUserDetail,
+  AdminContentPage,
   AuditLog,
   TrendSignal,
   TrendSignalInput,
@@ -594,6 +595,19 @@ export const api = {
       rawRequest<AdminEmailSettings>('/admin/email-settings', { method: 'PUT', body: values }),
     testEmail: (to?: string) =>
       rawRequest<EmailTestResult>('/admin/email-settings/test', { method: 'POST', body: to ? { to } : {} }),
+    content: (params: { kind?: string; state?: string; q?: string; limit?: number; offset?: number }) => {
+      const search = new URLSearchParams();
+      if (params.kind && params.kind !== 'all') search.set('kind', params.kind);
+      if (params.state && params.state !== 'all') search.set('state', params.state);
+      if (params.q) search.set('q', params.q);
+      search.set('limit', String(params.limit ?? 30));
+      search.set('offset', String(params.offset ?? 0));
+      return rawRequest<AdminContentPage>(`/admin/content?${search.toString()}`);
+    },
+    removeContent: (kind: string, id: string) =>
+      rawRequest<{ message: string }>(`/admin/content/${kind}/${id}/remove`, { method: 'POST' }),
+    restoreContent: (kind: string, id: string) =>
+      rawRequest<{ message: string }>(`/admin/content/${kind}/${id}/restore`, { method: 'POST' }),
     trend: () => rawRequest<TrendSignal[]>('/admin/trend'),
     setTrend: (input: TrendSignalInput) =>
       rawRequest<TrendSignal>('/admin/trend', { method: 'POST', body: input }),

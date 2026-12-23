@@ -16,6 +16,7 @@ import {
   AdminOverview,
   AdminTabs,
   EmailSettings,
+  ContentPanel,
   ModerationHistory,
   PlatformSettings,
   Stat,
@@ -96,6 +97,7 @@ export function AdminPage() {
 
       {tab === 'overview' ? <AdminOverview onOpenTrend={() => setTab('trend')} /> : null}
       {tab === 'trend' ? <TrendPanel /> : null}
+      {tab === 'content' ? <ContentPanel /> : null}
       {tab === 'moderation' ? <ModerationHistory /> : null}
             {tab === 'settings' ? (
         <div className="space-y-4">
