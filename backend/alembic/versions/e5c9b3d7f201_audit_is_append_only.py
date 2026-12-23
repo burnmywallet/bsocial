@@ -13,7 +13,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "e5c9b3d7f201"
-down_revision = "d4b8f2a6c019"
+down_revision = "f6c8e0a2b419"
 branch_labels = None
 depends_on = None
 
