@@ -163,3 +163,59 @@ def test_a_deleted_target_still_leaves_a_usable_queue_entry(client, db, user, se
     assert entry["id"] == report["id"]
     assert entry["target_state"] == "removed"
     assert entry["excerpt"] == "the author will delete this"
+
+
+def test_a_warning_reaches_the_person_and_changes_nothing_else(client, db, user, second_user):
+    """A warning is words: the content stays, and the person is told in their notifications."""
+    from sqlalchemy import select
+
+    from app.models import Notification
+
+    staff = register_user(client)
+    make_admin(db, staff["user"]["id"])
+    post = client.post(
+        "/api/v1/posts", json={"body": "a post that gets a warning"}, headers=auth_headers(user["access_token"])
+    ).json()
+    report = client.post(
+        "/api/v1/reports",
+        json={"target_type": "post", "target_id": post["id"], "reason": "harassment"},
+        headers=auth_headers(second_user["access_token"]),
+    ).json()
+
+    warned = client.post(
+        f"/api/v1/moderation/reports/{report['id']}/resolve",
+        json={"action": "warn", "note": "This breaks the rule about personal attacks."},
+        headers=auth_headers(staff["access_token"]),
+    )
+
+    assert warned.status_code == 200, warned.text
+    assert warned.json()["status"] == "resolved"
+    # The post is still there: a warning is not a removal.
+    still = client.get(f"/api/v1/posts/{post['id']}", headers=auth_headers(user["access_token"]))
+    assert still.status_code == 200
+    rows = list(db.scalars(select(Notification).where(Notification.user_id == user["user"]["id"])).all())
+    assert any(row.type.value == "moderation" for row in rows)
+    warning = next(row for row in rows if row.type.value == "moderation")
+    assert warning.payload["message"].startswith("This breaks the rule")
+
+
+def test_a_warning_without_words_is_refused(client, db, user, second_user):
+    staff = register_user(client)
+    make_admin(db, staff["user"]["id"])
+    post = client.post(
+        "/api/v1/posts", json={"body": "another post"}, headers=auth_headers(user["access_token"])
+    ).json()
+    report = client.post(
+        "/api/v1/reports",
+        json={"target_type": "post", "target_id": post["id"], "reason": "spam"},
+        headers=auth_headers(second_user["access_token"]),
+    ).json()
+
+    response = client.post(
+        f"/api/v1/moderation/reports/{report['id']}/resolve",
+        json={"action": "warn"},
+        headers=auth_headers(staff["access_token"]),
+    )
+
+    assert response.status_code == 422
+    assert "needs a message" in response.json()["error"]["message"]

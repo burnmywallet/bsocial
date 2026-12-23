@@ -75,6 +75,7 @@ class NotificationType(StrEnum):
     FRIEND_REQUEST = "friend_request"
     FRIEND_ACCEPTED = "friend_accepted"
     MESSAGE = "message"
+    MODERATION = "moderation"
 
 
 class FriendshipStatus(StrEnum):
@@ -162,6 +163,7 @@ class ReportStatus(StrEnum):
 
 class ModerationActionKind(StrEnum):
     NONE = "none"
+    WARN = "warn"
     REMOVE_CONTENT = "remove_content"
     SUSPEND_USER = "suspend_user"
 

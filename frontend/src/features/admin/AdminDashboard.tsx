@@ -958,7 +958,7 @@ export function ReportsPanel() {
   const summary = useQuery({ queryKey: ['admin-reports-summary'], queryFn: () => api.moderation.summary() });
 
   const decide = useMutation({
-    mutationFn: (input: { id: string; action: 'none' | 'remove_content' | 'suspend_user' }) =>
+    mutationFn: (input: { id: string; action: 'none' | 'warn' | 'remove_content' | 'suspend_user' }) =>
       api.moderation.resolve(input.id, { action: input.action, note: note.trim() || null }),
     onSuccess: async () => {
       setOpenFor(null);
@@ -1023,6 +1023,15 @@ export function ReportsPanel() {
                   <Button size="sm" variant="ghost" onClick={() => decide.mutate({ id: report.id, action: 'none' })}>
                     {t('admin.reportDismiss')}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    title={t('admin.reportWarnHint')}
+                    disabled={openFor !== report.id || note.trim().length === 0}
+                    onClick={() => decide.mutate({ id: report.id, action: 'warn' })}
+                  >
+                    {t('admin.reportWarn')}
+                  </Button>
                   <Button size="sm" variant="secondary" onClick={() => decide.mutate({ id: report.id, action: 'remove_content' })}>
                     {t('admin.reportRemove')}
                   </Button>
@@ -1036,6 +1045,7 @@ export function ReportsPanel() {
                   >
                     {t('admin.reportAddNote')}
                   </button>
+                  <span className="text-[11px] text-muted">{t('admin.reportWarnHint')}</span>
                   {openFor === report.id ? (
                     <input
                       className="input w-full max-w-[24rem]"

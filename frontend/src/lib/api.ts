@@ -443,7 +443,10 @@ export const api = {
     summary: () =>
       rawRequest<{ by_status: Record<string, number>; open_total: number }>('/moderation/reports/summary'),
     review: (id: string) => rawRequest<Report>(`/moderation/reports/${id}/review`, { method: 'POST' }),
-    resolve: (id: string, input: { action: 'none' | 'remove_content' | 'suspend_user'; note?: string | null }) =>
+    resolve: (
+      id: string,
+      input: { action: 'none' | 'warn' | 'remove_content' | 'suspend_user'; note?: string | null },
+    ) =>
       rawRequest<Report>(`/moderation/reports/${id}/resolve`, { method: 'POST', body: input }),
   },
   pages: {

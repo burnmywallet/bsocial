@@ -12,6 +12,7 @@ const order: NotificationType[] = [
   'reply',
   'message',
   'follow',
+  'moderation',
   'friend_request',
   'friend_accepted',
 ];
@@ -24,6 +25,7 @@ const labelKeys: Record<NotificationType, string> = {
   friend_request: 'notifications.friendRequest',
   friend_accepted: 'notifications.friendAccepted',
   message: 'notifications.messaged',
+  moderation: 'notifications.moderated',
 };
 
 /**

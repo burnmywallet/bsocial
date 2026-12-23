@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { AtSign, Bell, Heart, Mail, MessageCircle, Settings2, UserPlus, Users } from 'lucide-react';
+import { AtSign, Bell, Heart, Mail, MessageCircle, Settings2, ShieldAlert, UserPlus, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +18,7 @@ const icons: Record<NotificationType, typeof Bell> = {
   friend_request: Users,
   friend_accepted: Users,
   message: Mail,
+  moderation: ShieldAlert,
 };
 
 /** Every type the API can send, in the order the filters should read. */
@@ -27,6 +28,7 @@ const order: NotificationType[] = [
   'reply',
   'message',
   'follow',
+  'moderation',
   'friend_request',
   'friend_accepted',
 ];
@@ -39,6 +41,7 @@ const labelKeys: Record<NotificationType, string> = {
   friend_request: 'notifications.friendRequest',
   friend_accepted: 'notifications.friendAccepted',
   message: 'notifications.messaged',
+  moderation: 'notifications.moderated',
 };
 
 /** "3 minutes ago" reads faster than a date on something that just happened. */

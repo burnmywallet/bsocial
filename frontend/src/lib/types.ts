@@ -676,7 +676,8 @@ export type NotificationType =
   | 'message'
   | 'follow'
   | 'friend_request'
-  | 'friend_accepted';
+  | 'friend_accepted'
+  | 'moderation';
 
 export interface AppNotification {
   id: string;

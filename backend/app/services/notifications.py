@@ -42,6 +42,7 @@ EMAIL_KINDS = {
     NotificationType.FRIEND_ACCEPTED: "accepted your friend request",
     NotificationType.MESSAGE: "sent you a message",
     NotificationType.REACTION: "reacted to your post",
+    NotificationType.MODERATION: "sent you a message about your account",
 }
 
 
@@ -64,6 +65,8 @@ def _link_for(kind: NotificationType, payload: dict | None) -> str:
         return f"{base}/messages"
     if kind in {NotificationType.FRIEND_REQUEST, NotificationType.FRIEND_ACCEPTED}:
         return f"{base}/friends"
+    if kind is NotificationType.MODERATION:
+        return f"{base}/notifications"
     return f"{base}/notifications"
 
 
