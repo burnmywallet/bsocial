@@ -1,0 +1,99 @@
+"""Content management: the removed content stays on the record."""
+
+from __future__ import annotations
+
+from tests.conftest import auth_headers, make_admin, register_user
+
+
+def _staff(client, db):
+    account = register_user(client)
+    make_admin(db, account["user"]["id"])
+    return account
+
+
+def _post(client, account, body="a post for the console"):
+    return client.post(
+        "/api/v1/posts", json={"body": body, "visibility": "public"}, headers=auth_headers(account["access_token"])
+    ).json()
+
+
+def test_the_list_shows_posts_and_comments_that_still_exist(client, db, user, second_user):
+    staff = _staff(client, db)
+    post = _post(client, user, "a live post")
+    client.post(
+        f"/api/v1/posts/{post['id']}/comments",
+        json={"body": "a live comment"},
+        headers=auth_headers(second_user["access_token"]),
+    )
+
+    page = client.get("/api/v1/admin/content", headers=auth_headers(staff["access_token"])).json()
+
+    assert page["total"] == 2
+    kinds = {row["kind"] for row in page["items"]}
+    assert kinds == {"post", "comment"}
+    assert all(row["removed"] is False for row in page["items"])
+
+
+def test_a_removed_post_is_still_listed_and_says_so(client, db, user):
+    staff = _staff(client, db)
+    post = _post(client, user, "a post that gets removed")
+
+    removed = client.post(f"/api/v1/admin/content/post/{post['id']}/remove", headers=auth_headers(staff["access_token"]))
+    assert removed.status_code == 200, removed.text
+
+    removed_only = client.get("/api/v1/admin/content?state=removed", headers=auth_headers(staff["access_token"])).json()
+    assert removed_only["total"] == 1
+    row = removed_only["items"][0]
+    assert row["id"] == post["id"]
+    assert row["removed"] is True
+    assert row["removed_at"] is not None
+    assert row["excerpt"] == "a post that gets removed"
+
+    live_only = client.get("/api/v1/admin/content?state=live", headers=auth_headers(staff["access_token"])).json()
+    assert live_only["total"] == 0
+
+
+def test_a_removed_post_leaves_the_feed_but_can_be_restored(client, db, user):
+    staff = _staff(client, db)
+    post = _post(client, user, "removed then restored")
+    client.post(f"/api/v1/admin/content/post/{post['id']}/remove", headers=auth_headers(staff["access_token"]))
+
+    feed = client.get("/api/v1/feed?scope=discover", headers=auth_headers(user["access_token"])).json()
+    assert all(item["id"] != post["id"] for item in feed["items"])
+
+    restored = client.post(
+        f"/api/v1/admin/content/post/{post['id']}/restore", headers=auth_headers(staff["access_token"])
+    )
+    assert restored.status_code == 200, restored.text
+    detail = client.get(f"/api/v1/posts/{post['id']}", headers=auth_headers(user["access_token"]))
+    assert detail.status_code == 200
+
+
+def test_the_list_filters_by_kind_and_text(client, db, user, second_user):
+    staff = _staff(client, db)
+    post = _post(client, user, "apples and pears")
+    _post(client, user, "something else entirely")
+    client.post(
+        f"/api/v1/posts/{post['id']}/comments",
+        json={"body": "a comment about apples"},
+        headers=auth_headers(second_user["access_token"]),
+    )
+
+    posts_only = client.get("/api/v1/admin/content?kind=post", headers=auth_headers(staff["access_token"])).json()
+    assert posts_only["total"] == 2
+    assert {row["kind"] for row in posts_only["items"]} == {"post"}
+
+    apples = client.get("/api/v1/admin/content?q=apples", headers=auth_headers(staff["access_token"])).json()
+    assert apples["total"] == 1
+    assert apples["items"][0]["excerpt"] == "apples and pears"
+
+
+def test_content_management_is_closed_to_everyone_else(client, user):
+    assert client.get("/api/v1/admin/content", headers=auth_headers(user["access_token"])).status_code == 403
+    assert (
+        client.post(
+            "/api/v1/admin/content/post/00000000-0000-0000-0000-000000000000/remove",
+            headers=auth_headers(user["access_token"]),
+        ).status_code
+        == 403
+    )

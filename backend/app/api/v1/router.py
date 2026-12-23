@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     account,
     admin,
+    admin_content,
     admin_dashboard,
     admin_trend,
     admin_words,
@@ -55,4 +56,5 @@ api_router.include_router(realtime.router)
 api_router.include_router(admin.router)
 api_router.include_router(admin_trend.router)
 api_router.include_router(admin_words.router)
+api_router.include_router(admin_content.router)
 api_router.include_router(admin_dashboard.router)

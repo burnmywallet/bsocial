@@ -47,6 +47,28 @@ class AdminUserDetail(AdminUserOut):
     recent_actions: list[ModerationActionOut]
 
 
+class AdminContentRow(BaseModel):
+    """One post or comment as the console lists it, removed or not."""
+
+    id: uuid.UUID
+    kind: str
+    excerpt: str
+    author_id: uuid.UUID
+    author_username: str
+    created_at: datetime
+    removed: bool
+    removed_at: datetime | None = None
+    report_count: int = 0
+
+
+class AdminContentPage(BaseModel):
+    items: list[AdminContentRow]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
 class AdminStats(BaseModel):
     total_users: int
     active_users_30d: int
