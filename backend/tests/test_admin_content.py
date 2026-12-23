@@ -83,9 +83,15 @@ def test_the_list_filters_by_kind_and_text(client, db, user, second_user):
     assert posts_only["total"] == 2
     assert {row["kind"] for row in posts_only["items"]} == {"post"}
 
+    # The search runs over both kinds: the post and the comment that mention apples.
     apples = client.get("/api/v1/admin/content?q=apples", headers=auth_headers(staff["access_token"])).json()
-    assert apples["total"] == 1
-    assert apples["items"][0]["excerpt"] == "apples and pears"
+    assert apples["total"] == 2
+    assert {row["kind"] for row in apples["items"]} == {"post", "comment"}
+    apples_posts = client.get(
+        "/api/v1/admin/content?q=apples&kind=post", headers=auth_headers(staff["access_token"])
+    ).json()
+    assert apples_posts["total"] == 1
+    assert apples_posts["items"][0]["excerpt"] == "apples and pears"
 
 
 def test_content_management_is_closed_to_everyone_else(client, user):
