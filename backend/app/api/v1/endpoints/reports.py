@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession, StaffUser
+from app.api.deps_sensitive import SensitiveStaffUser
 from app.core.config import settings
 from app.core.rate_limit import enforce
 from app.models.enums import ReportStatus, ReportTarget
@@ -87,7 +88,7 @@ def start_review(report_id: uuid.UUID, db: DbSession, staff: StaffUser) -> Repor
 
 @router.post("/moderation/reports/{report_id}/resolve", response_model=ReportOut)
 def resolve_report(
-    report_id: uuid.UUID, payload: ResolveReport, db: DbSession, staff: StaffUser
+    report_id: uuid.UUID, payload: ResolveReport, db: DbSession, staff: SensitiveStaffUser
 ) -> ReportOut:
     report = report_service.get_report(db, staff, report_id)
     resolved = report_service.resolve(db, staff, report, action=payload.action, note=payload.note)

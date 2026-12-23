@@ -156,6 +156,14 @@ export const api = {
       }
       return refreshInFlight;
     },
+    // Prove the password again before an action staff cannot take back. The client sends
+    // the token that comes back in the `x-reauth-token` header by itself.
+    reauth: (input: { password: string; totp_code?: string | null }) =>
+      rawRequest<{ reauth_token: string; expires_in: number }>('/auth/reauth', {
+        method: 'POST',
+        body: input,
+        retry: false,
+      }),
     logout: () => rawRequest<{ message: string }>('/auth/logout', { method: 'POST' }),
     logoutAll: () => rawRequest<{ message: string }>('/auth/logout-all', { method: 'POST' }),
     sessions: () => rawRequest<Session[]>('/auth/sessions'),

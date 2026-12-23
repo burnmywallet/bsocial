@@ -222,6 +222,30 @@ def change_password(payload: PasswordChangeRequest, request: Request, db: DbSess
     return Message(message="Password updated")
 
 
+class ReauthRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    totp_code: str | None = Field(default=None, max_length=32)
+
+
+class ReauthResponse(BaseModel):
+    reauth_token: str
+    expires_in: int
+
+
+@router.post("/reauth", response_model=ReauthResponse)
+def reauth(payload: ReauthRequest, request: Request, db: DbSession, user: CurrentUser) -> ReauthResponse:
+    """Prove it is still you, and get the token the sensitive staff calls ask for."""
+    from app.api.deps_sensitive import REAUTH_TTL_SECONDS, issue_reauth_token
+
+    ip, user_agent = request_meta(request)
+    enforce(f"reauth:{user.id}", limit=settings.rate_limit_login_per_minute * 3, window_seconds=300)
+    auth_service.confirm_identity(
+        db, user, payload.password, payload.totp_code, ip=ip, user_agent=user_agent
+    )
+    db.commit()
+    return ReauthResponse(reauth_token=issue_reauth_token(user), expires_in=REAUTH_TTL_SECONDS)
+
+
 @router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
 def setup_two_factor(db: DbSession, user: CurrentUser) -> TwoFactorSetupResponse:
     secret, url = auth_service.setup_two_factor(user)

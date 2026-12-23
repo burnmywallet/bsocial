@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy import func, or_, select
 
 from app.api.deps import AdminUser, DbSession, PaginationParams
+from app.api.deps_sensitive import SensitiveAdminUser
 from app.core.errors import NotFoundError, ValidationError
 from app.models import AuditLog, Comment, Content, LoginEvent, MediaFile, ModerationAction, Post, Reaction, Report, User
 from app.models import Session as UserSession
@@ -157,7 +158,9 @@ def user_detail(user_id: uuid.UUID, db: DbSession, _: AdminUser) -> AdminUserDet
     )
 
 @router.post("/users/{user_id}/suspend", response_model=AdminUserOut)
-def suspend_user(user_id: uuid.UUID, payload: SuspendRequest, db: DbSession, admin: AdminUser) -> AdminUserOut:
+def suspend_user(
+    user_id: uuid.UUID, payload: SuspendRequest, db: DbSession, admin: SensitiveAdminUser
+) -> AdminUserOut:
     user = _target(db, user_id)
     if user.id == admin.id:
         raise ValidationError("You cannot suspend your own account")
@@ -172,7 +175,9 @@ def suspend_user(user_id: uuid.UUID, payload: SuspendRequest, db: DbSession, adm
 
 
 @router.post("/users/{user_id}/ban", response_model=AdminUserOut)
-def ban_user(user_id: uuid.UUID, payload: BanRequest, db: DbSession, admin: AdminUser) -> AdminUserOut:
+def ban_user(
+    user_id: uuid.UUID, payload: BanRequest, db: DbSession, admin: SensitiveAdminUser
+) -> AdminUserOut:
     user = _target(db, user_id)
     if user.id == admin.id:
         raise ValidationError("You cannot ban your own account")

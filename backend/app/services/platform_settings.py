@@ -47,6 +47,12 @@ DEFINITIONS: dict[str, dict[str, Any]] = {
         "min": 30,
         "max": 3650,
     },
+    "require_reauth_for_sensitive_actions": {
+        "kind": "bool",
+        "default": False,
+        "label": "Ask staff to confirm their password",
+        "help": "Before deleting content, suspending an account or changing a permission, staff must prove who they are again.",
+    },
     "media_max_upload_mb": {
         "kind": "int",
         "default": app_settings.media_max_upload_mb,
