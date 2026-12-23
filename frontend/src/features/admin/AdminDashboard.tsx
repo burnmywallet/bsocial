@@ -936,6 +936,125 @@ export function ContentPanel() {
   );
 }
 
+
+/**
+ * The reports queue: what people flagged, and the decision that closes each one.
+ *
+ * The queue is the same one moderators use — same rows, same decisions — because a second
+ * copy of moderation would drift. An admin sees it here, next to everything else.
+ */
+export function ReportsPanel() {
+  const { t, formatDateTime, formatNumber } = useI18n();
+  const { push } = useToast();
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<'open' | 'resolved' | 'dismissed' | ''>('open');
+  const [note, setNote] = useState('');
+  const [openFor, setOpenFor] = useState<string | null>(null);
+
+  const queue = useQuery({
+    queryKey: ['admin-reports', status],
+    queryFn: () => api.moderation.queue({ status: status || undefined, limit: 25 }),
+  });
+  const summary = useQuery({ queryKey: ['admin-reports-summary'], queryFn: () => api.moderation.summary() });
+
+  const decide = useMutation({
+    mutationFn: (input: { id: string; action: 'none' | 'remove_content' | 'suspend_user' }) =>
+      api.moderation.resolve(input.id, { action: input.action, note: note.trim() || null }),
+    onSuccess: async () => {
+      setOpenFor(null);
+      setNote('');
+      await queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin-reports-summary'] });
+      push(t('admin.reportClosed'), 'success');
+    },
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
+  });
+
+  const rows = queue.data?.items ?? [];
+
+  return (
+    <div className="space-y-4">
+      <section className="card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">{t('admin.reportsQueue')}</h2>
+          <div className="flex items-center gap-2">
+            {summary.data ? (
+              <span className="text-xs text-muted">
+                {formatNumber(summary.data.open_total)} {t('admin.reportsOpenCount')}
+              </span>
+            ) : null}
+            <select className="input max-w-[10rem]" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}>
+              <option value="open">{t('admin.reportsOpenOnly')}</option>
+              <option value="resolved">{t('admin.reportsResolved')}</option>
+              <option value="dismissed">{t('admin.reportsDismissed')}</option>
+              <option value="">{t('admin.contentAllStates')}</option>
+            </select>
+          </div>
+        </div>
+
+        {queue.isLoading ? <Skeleton className="mt-3 h-24 w-full" /> : null}
+        {!queue.isLoading && rows.length === 0 ? (
+          <p className="mt-3 text-xs text-muted">{t('admin.reportsEmpty')}</p>
+        ) : null}
+
+        <ul className="mt-3 space-y-2">
+          {rows.map((report) => (
+            <li key={report.id} className="rounded-xl border bg-surface p-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge tone={report.status === 'open' ? 'accent' : 'neutral'}>{report.status}</Badge>
+                <Badge tone="neutral">{report.target_type}</Badge>
+                <span className="font-medium">{report.reason}</span>
+                {report.target_state !== 'visible' ? (
+                  <Badge tone="danger">{report.target_state}</Badge>
+                ) : null}
+                <span className="ms-auto text-muted">{formatDateTime(report.created_at)}</span>
+              </div>
+              {report.target_text || report.excerpt ? (
+                <p className="mt-2 text-xs text-muted">{report.target_text ?? report.excerpt}</p>
+              ) : null}
+              {report.details ? <p className="mt-1 text-xs">{report.details}</p> : null}
+              <p className="mt-1 text-[11px] text-muted">
+                {report.reporter ? `@${report.reporter.username}` : t('admin.reportsAnonymous')}
+                {report.resolution_note ? ` · ${report.resolution_note}` : ''}
+              </p>
+
+              {report.status === 'open' ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => decide.mutate({ id: report.id, action: 'none' })}>
+                    {t('admin.reportDismiss')}
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => decide.mutate({ id: report.id, action: 'remove_content' })}>
+                    {t('admin.reportRemove')}
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => decide.mutate({ id: report.id, action: 'suspend_user' })}>
+                    {t('admin.reportSuspend')}
+                  </Button>
+                  <button
+                    type="button"
+                    className="text-[11px] text-muted underline"
+                    onClick={() => setOpenFor(openFor === report.id ? null : report.id)}
+                  >
+                    {t('admin.reportAddNote')}
+                  </button>
+                  {openFor === report.id ? (
+                    <input
+                      className="input w-full max-w-[24rem]"
+                      placeholder={t('admin.reportNote')}
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                      aria-label={t('admin.reportNote')}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 export function AdminTabs({
   tab,
   onChange,
@@ -948,6 +1067,7 @@ export function AdminTabs({
     { value: 'overview', label: t('admin.overview'), icon: <BarChart3 className="h-4 w-4" /> },
     { value: 'users', label: t('admin.users'), icon: <Activity className="h-4 w-4" /> },
     { value: 'content', label: t('admin.contentTab'), icon: <FileText className="h-4 w-4" /> },
+    { value: 'reports', label: t('admin.reportsTab'), icon: <Flag className="h-4 w-4" /> },
     { value: 'trend', label: t('admin.trendTab'), icon: <Flame className="h-4 w-4" /> },
     { value: 'moderation', label: t('admin.moderationHistory'), icon: <Flag className="h-4 w-4" /> },
     { value: 'settings', label: t('admin.platformSettings'), icon: <Settings2 className="h-4 w-4" /> },

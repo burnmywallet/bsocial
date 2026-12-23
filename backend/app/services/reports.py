@@ -182,7 +182,7 @@ def my_reports(db: Session, reporter: User, *, limit: int = 20, offset: int = 0)
 
 
 def is_staff(user: User) -> bool:
-    return user.role in {UserRole.ADMIN, UserRole.MODERATOR}
+    return user.role in {UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR}
 
 
 def queue(

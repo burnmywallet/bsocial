@@ -124,7 +124,8 @@ def require_roles(*roles: UserRole):
 
 AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
 SuperAdminUser = Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN))]
-StaffUser = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.MODERATOR))]
+# The platform owner outranks an admin, so every staff surface is open to them too.
+StaffUser = Annotated[User, Depends(require_roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR))]
 
 
 @dataclass

@@ -103,3 +103,18 @@ def test_content_management_is_closed_to_everyone_else(client, user):
         ).status_code
         == 403
     )
+
+
+def test_the_platform_owner_can_read_the_moderation_queue(client, db, user, second_user):
+    """The owner outranks an admin, so the queue that moderators read is theirs too."""
+    from app.models import User
+    from app.models.enums import UserRole
+
+    owner = register_user(client)
+    row = db.get(User, owner["user"]["id"])
+    row.role = UserRole.SUPER_ADMIN
+    db.commit()
+
+    response = client.get("/api/v1/moderation/reports", headers=auth_headers(owner["access_token"]))
+    assert response.status_code == 200, response.text
+    assert "items" in response.json()

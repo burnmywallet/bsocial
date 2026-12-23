@@ -12,6 +12,7 @@ import {
   SystemPanel,
   TrendPanel,
   ContentPanel,
+  ReportsPanel,
 } from '@/features/admin/AdminDashboard';
 
 const overviewMock = vi.fn();
@@ -24,6 +25,9 @@ const jobsMock = vi.fn();
 const emailSettingsMock = vi.fn();
 const saveEmailSettingsMock = vi.fn();
 const testEmailMock = vi.fn();
+const queueMock = vi.fn();
+const summaryMock = vi.fn();
+const resolveMock = vi.fn();
 const contentMock = vi.fn();
 const removeContentMock = vi.fn();
 const restoreContentMock = vi.fn();
@@ -34,6 +38,12 @@ const clearTrendMock = vi.fn();
 vi.mock('@/lib/api', () => ({
   ApiError: class ApiError extends Error {},
   api: {
+    moderation: {
+      queue: (...args: unknown[]) => queueMock(...args),
+      summary: () => summaryMock(),
+      review: vi.fn(),
+      resolve: (...args: unknown[]) => resolveMock(...args),
+    },
     admin: {
       overview: () => overviewMock(),
       analytics: () => analyticsMock(),
@@ -171,6 +181,30 @@ describe('admin dashboard', () => {
       env_available: false,
     });
     saveEmailSettingsMock.mockReset().mockResolvedValue({});
+    queueMock.mockReset().mockResolvedValue({
+      items: [
+        {
+          id: 'r1',
+          target_type: 'post',
+          target_id: 'p1',
+          reason: 'spam',
+          details: 'looks like an advert',
+          excerpt: 'buy this now',
+          status: 'open',
+          created_at: new Date('2026-12-20T09:00:00Z').toISOString(),
+          reviewed_at: null,
+          resolution_note: null,
+          reporter: { id: 'u9', username: 'mona', display_name: 'Mona', avatar_url: null },
+          target_state: 'visible',
+          target_text: 'buy this now',
+        },
+      ],
+      total: 1,
+      limit: 25,
+      offset: 0,
+    });
+    summaryMock.mockReset().mockResolvedValue({ by_status: { open: 1 }, open_total: 1 });
+    resolveMock.mockReset().mockResolvedValue({});
     contentMock.mockReset().mockResolvedValue({
       items: [
         {
@@ -282,6 +316,21 @@ describe('admin dashboard', () => {
     await waitFor(() => expect(removeContentMock).toHaveBeenCalledWith('comment', 'c1'));
     fireEvent.click(screen.getByRole('button', { name: /put back/i }));
     await waitFor(() => expect(restoreContentMock).toHaveBeenCalledWith('post', 'p1'));
+  });
+
+  it('shows the queue and records the decision the owner makes', async () => {
+    wrap(<ReportsPanel />);
+    expect(await screen.findByText('spam')).toBeInTheDocument();
+    expect(screen.getByText('looks like an advert')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /remove the content/i }));
+    await waitFor(() => expect(resolveMock).toHaveBeenCalledWith('r1', { action: 'remove_content', note: null }));
+  });
+
+  it('dismisses a report as nothing worth acting on', async () => {
+    wrap(<ReportsPanel />);
+    await screen.findByText('spam');
+    fireEvent.click(screen.getByRole('button', { name: /^dismiss$/i }));
+    await waitFor(() => expect(resolveMock).toHaveBeenCalledWith('r1', { action: 'none', note: null }));
   });
 
   it('removes a weight before it expires', async () => {
