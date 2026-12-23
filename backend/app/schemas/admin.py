@@ -25,6 +25,28 @@ class AdminUserOut(BaseModel):
     moderation_reason: str | None = None
 
 
+class AdminLoginRow(BaseModel):
+    success: bool
+    method: str
+    ip_address: str | None = None
+    failure_reason: str | None = None
+    created_at: datetime
+
+
+class AdminUserDetail(AdminUserOut):
+    """One account, with the numbers an owner needs before deciding anything about it."""
+
+    has_password: bool
+    posts: int
+    comments: int
+    reports_against: int
+    reports_filed: int
+    reactions_given: int
+    active_sessions: int
+    recent_logins: list[AdminLoginRow]
+    recent_actions: list[ModerationActionOut]
+
+
 class AdminStats(BaseModel):
     total_users: int
     active_users_30d: int

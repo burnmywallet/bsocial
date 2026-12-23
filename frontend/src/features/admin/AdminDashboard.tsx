@@ -13,7 +13,7 @@ import { formatBytes } from '@/lib/utils';
 import { errorMessage } from '@/core';
 import { useI18n } from '@/i18n';
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+export function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-xl border bg-surface p-3">
       <p className="text-[11px] uppercase tracking-wide text-muted">{label}</p>

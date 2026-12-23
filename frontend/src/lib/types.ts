@@ -473,6 +473,24 @@ export interface AdminUser {
   moderation_reason: string | null;
 }
 
+export interface AdminUserDetail extends AdminUser {
+  has_password: boolean;
+  posts: number;
+  comments: number;
+  reports_against: number;
+  reports_filed: number;
+  reactions_given: number;
+  active_sessions: number;
+  recent_logins: {
+    success: boolean;
+    method: string;
+    ip_address: string | null;
+    failure_reason: string | null;
+    created_at: string;
+  }[];
+  recent_actions: ModerationAction[];
+}
+
 export interface AdminStats {
   total_users: number;
   active_users_30d: number;

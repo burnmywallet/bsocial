@@ -10,6 +10,7 @@ import type {
   ModerationAction,
   PlatformSettingItem,
   AdminUser,
+  AdminUserDetail,
   AuditLog,
   TrendSignal,
   TrendSignalInput,
@@ -575,6 +576,7 @@ export const api = {
     stats: () => rawRequest<AdminStats>('/admin/stats'),
     auditLogs: (limit = 20, offset = 0) =>
       rawRequest<Page<AuditLog>>(`/admin/audit-logs?limit=${limit}&offset=${offset}`),
+    userDetail: (id: string) => rawRequest<AdminUserDetail>(`/admin/users/${id}`),
     suspend: (id: string, reason: string, days?: number) =>
       rawRequest<AdminUser>(`/admin/users/${id}/suspend`, { method: 'POST', body: { reason, days } }),
     ban: (id: string, reason: string) =>
