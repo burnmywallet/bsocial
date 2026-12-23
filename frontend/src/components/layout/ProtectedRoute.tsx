@@ -12,6 +12,9 @@ export function ProtectedRoute({ children, adminOnly = false }: { children: Reac
     const next = encodeURIComponent(`${location.pathname}${location.search}`);
     return <Navigate to={`/login?next=${next}`} replace />;
   }
-  if (adminOnly && user?.role !== 'admin') return <Navigate to="/home" replace />;
+  // The platform owner outranks an admin: a screen that is open to admins is open to them.
+  if (adminOnly && user?.role !== 'admin' && user?.role !== 'super_admin') {
+    return <Navigate to="/home" replace />;
+  }
   return <>{children}</>;
 }

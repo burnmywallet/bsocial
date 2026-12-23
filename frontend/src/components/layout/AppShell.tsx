@@ -44,10 +44,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: user ? `/u/${user.username}` : '/login', label: t('nav.profile'), icon: <UserIcon className="h-5 w-5" /> },
     { to: '/settings', label: t('nav.settings'), icon: <Settings className="h-5 w-5" /> },
   ];
-  if (user?.role === 'admin') {
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  if (isAdmin) {
     items.push({ to: '/admin', label: t('nav.admin'), icon: <Shield className="h-5 w-5" /> });
   }
-  if (user?.role === 'admin' || user?.role === 'moderator') {
+  if (isAdmin || user?.role === 'moderator') {
     items.push({ to: '/moderation', label: t('nav.moderation'), icon: <ShieldCheck className="h-5 w-5" /> });
   }
 
