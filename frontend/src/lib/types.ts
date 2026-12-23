@@ -491,6 +491,27 @@ export interface AdminUserDetail extends AdminUser {
   recent_actions: ModerationAction[];
 }
 
+export interface AdminTitleGrant {
+  key: string;
+  year: number;
+  ar: string;
+  en: string;
+  holders: number;
+}
+
+export interface AdminTitles {
+  catalogue_size: number;
+  granted_total: number;
+  holders: number;
+  catalogue: AdminTitleGrant[];
+  recent: { username: string; year: number; title_ar: string; title_en: string; awarded_at: string }[];
+  person: {
+    username: string;
+    display_name: string;
+    titles: { year: number; ar: string; en: string; awarded_at: string }[];
+  } | null;
+}
+
 export interface AdminContainerRow {
   id: string;
   container_id: string;

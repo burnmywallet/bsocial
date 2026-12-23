@@ -90,6 +90,29 @@ class AdminContainerPage(BaseModel):
     has_more: bool
 
 
+class AdminTitleGrant(BaseModel):
+    key: str
+    year: int
+    ar: str
+    en: str
+    holders: int
+
+
+class AdminTitlePerson(BaseModel):
+    username: str
+    display_name: str
+    titles: list[dict]
+
+
+class AdminTitlesOut(BaseModel):
+    catalogue_size: int
+    granted_total: int
+    holders: int
+    catalogue: list[AdminTitleGrant]
+    recent: list[dict]
+    person: AdminTitlePerson | None = None
+
+
 class AdminStats(BaseModel):
     total_users: int
     active_users_30d: int

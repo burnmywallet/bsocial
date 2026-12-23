@@ -12,6 +12,7 @@ import type {
   AdminUser,
   AdminUserDetail,
   AdminContainerPage,
+  AdminTitles,
   AdminContentPage,
   AuditLog,
   TrendSignal,
@@ -620,6 +621,8 @@ export const api = {
     },
     removeContainer: (kind: string, containerId: string) =>
       rawRequest<{ message: string }>(`/admin/containers/${kind}/${containerId}/remove`, { method: 'POST' }),
+    titles: (q?: string) =>
+      rawRequest<AdminTitles>(`/admin/titles${q ? `?q=${encodeURIComponent(q)}` : ''}`),
     trend: () => rawRequest<TrendSignal[]>('/admin/trend'),
     setTrend: (input: TrendSignalInput) =>
       rawRequest<TrendSignal>('/admin/trend', { method: 'POST', body: input }),

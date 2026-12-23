@@ -172,3 +172,31 @@ def test_the_console_lists_pages_and_groups_with_their_size(client, db, user):
         "/api/v1/admin/containers?kind=group&state=removed", headers=auth_headers(staff["access_token"])
     ).json()
     assert gone["total"] == 1 and gone["items"][0]["removed"] is True
+
+
+def test_the_titles_screen_counts_the_ladder_and_reads_one_person(client, db, user):
+    staff = register_user(client)
+    make_admin(db, staff["user"]["id"])
+
+    # Reading one's own titles is what awards them, so the console has something real.
+    mine = client.get("/api/v1/me/titles", headers=auth_headers(user["access_token"]))
+    assert mine.status_code == 200, mine.text
+
+    overview = client.get("/api/v1/admin/titles", headers=auth_headers(staff["access_token"]))
+    assert overview.status_code == 200, overview.text
+    body = overview.json()
+    assert body["catalogue_size"] == 150
+    assert body["granted_total"] >= 1
+    assert body["holders"] >= 1
+    assert len(body["catalogue"]) == 25
+    assert body["catalogue"][0]["year"] == 1
+
+    person = client.get(
+        f"/api/v1/admin/titles?q={user['user']['username']}", headers=auth_headers(staff["access_token"])
+    ).json()
+    assert person["person"]["username"] == user["user"]["username"]
+    assert person["person"]["titles"][0]["year"] == 1
+
+
+def test_the_titles_screen_is_closed_to_everyone_else(client, user):
+    assert client.get("/api/v1/admin/titles", headers=auth_headers(user["access_token"])).status_code == 403

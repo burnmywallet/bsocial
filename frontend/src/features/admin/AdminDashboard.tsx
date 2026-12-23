@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Activity, BarChart3, Database, FileText, Flag, Flame, HardDrive, Layers, Mail, Settings2, ShieldAlert } from 'lucide-react';
+import { Activity, Award, BarChart3, Database, FileText, Flag, Flame, HardDrive, Layers, Mail, Settings2, ShieldAlert } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { EmailSettingsInput, EmailTestResult } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
@@ -1179,6 +1179,113 @@ export function ContainersPanel() {
   );
 }
 
+
+/** The titles ladder: how many people stand on each rung, and what one person holds. */
+export function TitlesPanel() {
+  const { t, formatDateTime, formatNumber } = useI18n();
+  const [term, setTerm] = useState('');
+  const [query, setQuery] = useState('');
+
+  const data = useQuery({ queryKey: ['admin-titles', query], queryFn: () => api.admin.titles(query || undefined) });
+
+  return (
+    <div className="space-y-4">
+      <section className="grid gap-2 sm:grid-cols-3">
+        <Stat label={t('admin.titlesCatalogue')} value={formatNumber(data.data?.catalogue_size ?? 0)} />
+        <Stat label={t('admin.titlesGranted')} value={formatNumber(data.data?.granted_total ?? 0)} />
+        <Stat label={t('admin.titlesHolders2')} value={formatNumber(data.data?.holders ?? 0)} />
+      </section>
+
+      <section className="card p-5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-sm font-semibold">{t('admin.titlesLadder')}</h2>
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setQuery(term.trim());
+            }}
+          >
+            <input
+              className="input max-w-[18rem]"
+              placeholder={t('admin.titlesSearch')}
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+              aria-label={t('admin.titlesSearch')}
+            />
+            <Button size="sm" type="submit">
+              {t('common.search')}
+            </Button>
+          </form>
+        </div>
+
+        {data.data?.person ? (
+          <div className="mt-3 rounded-xl border bg-surface p-3">
+            <p className="text-sm font-semibold">
+              <bdi className="handle">@{data.data.person.username}</bdi> · {data.data.person.display_name}
+            </p>
+            {data.data.person.titles.length === 0 ? (
+              <p className="mt-1 text-xs text-muted">{t('admin.titlesNone')}</p>
+            ) : (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {data.data.person.titles.map((title) => (
+                  <li key={title.year} className="rounded-lg border px-2 py-1 text-xs">
+                    <span className="text-muted">{title.year}</span> · {title.ar}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-start text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-2 text-start font-medium">{t('admin.titlesYear')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.titlesName')}</th>
+                <th className="py-2 text-start font-medium">{t('admin.titlesHolders2')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.isLoading ? (
+                <tr>
+                  <td colSpan={3} className="py-4">
+                    <Skeleton className="h-6 w-full" />
+                  </td>
+                </tr>
+              ) : null}
+              {(data.data?.catalogue ?? []).map((title) => (
+                <tr key={title.key} className="border-t">
+                  <td className="py-1.5 text-muted">{title.year}</td>
+                  <td className="py-1.5">{title.ar}</td>
+                  <td className="py-1.5 text-muted">{formatNumber(title.holders)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-sm font-semibold">{t('admin.titlesRecent')}</h2>
+        {data.data && data.data.recent.length === 0 ? (
+          <p className="mt-2 text-xs text-muted">{t('admin.noHistory')}</p>
+        ) : null}
+        <ul className="mt-2 space-y-1 text-xs">
+          {(data.data?.recent ?? []).map((row, index) => (
+            <li key={index} className="flex items-center gap-2">
+              <bdi className="handle text-muted">@{row.username}</bdi>
+              <span>{row.title_ar}</span>
+              <span className="ms-auto text-muted">{formatDateTime(row.awarded_at)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 export function AdminTabs({
   tab,
   onChange,
@@ -1193,6 +1300,7 @@ export function AdminTabs({
     { value: 'content', label: t('admin.contentTab'), icon: <FileText className="h-4 w-4" /> },
     { value: 'reports', label: t('admin.reportsTab'), icon: <Flag className="h-4 w-4" /> },
     { value: 'containers', label: t('admin.containersTab'), icon: <Layers className="h-4 w-4" /> },
+    { value: 'titles', label: t('admin.titlesTab'), icon: <Award className="h-4 w-4" /> },
     { value: 'trend', label: t('admin.trendTab'), icon: <Flame className="h-4 w-4" /> },
     { value: 'moderation', label: t('admin.moderationHistory'), icon: <Flag className="h-4 w-4" /> },
     { value: 'settings', label: t('admin.platformSettings'), icon: <Settings2 className="h-4 w-4" /> },

@@ -22,6 +22,7 @@ import {
   PlatformSettings,
   ReportsPanel,
   Stat,
+  TitlesPanel,
   SystemPanel,
   TrendPanel,
 } from './AdminDashboard';
@@ -102,6 +103,7 @@ export function AdminPage() {
       {tab === 'content' ? <ContentPanel /> : null}
       {tab === 'reports' ? <ReportsPanel /> : null}
       {tab === 'containers' ? <ContainersPanel /> : null}
+      {tab === 'titles' ? <TitlesPanel /> : null}
       {tab === 'moderation' ? <ModerationHistory /> : null}
             {tab === 'settings' ? (
         <div className="space-y-4">
