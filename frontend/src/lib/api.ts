@@ -11,6 +11,8 @@ import type {
   PlatformSettingItem,
   AdminUser,
   AuditLog,
+  TrendSignal,
+  TrendSignalInput,
   AuthResponse,
   EmailSettingsInput,
   EmailTestResult,
@@ -590,6 +592,10 @@ export const api = {
       rawRequest<AdminEmailSettings>('/admin/email-settings', { method: 'PUT', body: values }),
     testEmail: (to?: string) =>
       rawRequest<EmailTestResult>('/admin/email-settings/test', { method: 'POST', body: to ? { to } : {} }),
+    trend: () => rawRequest<TrendSignal[]>('/admin/trend'),
+    setTrend: (input: TrendSignalInput) =>
+      rawRequest<TrendSignal>('/admin/trend', { method: 'POST', body: input }),
+    clearTrend: (id: string) => rawRequest<{ message: string }>(`/admin/trend/${id}`, { method: 'DELETE' }),
     health: () => rawRequest<AdminHealth>('/admin/health'),
     jobs: () => rawRequest<AdminJobs>('/admin/jobs'),
   },

@@ -1,4 +1,4 @@
-export type Role = 'user' | 'moderator' | 'admin';
+export type Role = 'user' | 'moderator' | 'admin' | 'super_admin';
 export type UserStatus = 'active' | 'suspended' | 'banned' | 'deactivated' | 'deleted';
 export type ProfileVisibility = 'public' | 'private';
 export type Audience = 'public' | 'followers' | 'private';
@@ -200,6 +200,9 @@ export interface AdminOverview {
   reports_total: number;
   media_storage_bytes: number;
   media_files: number;
+  total_reactions: number;
+  trend_active: number;
+  trend_top: { target_type: string; label: string; weight: number; expires_at: string }[];
 }
 
 export interface AnalyticsPoint {
@@ -208,6 +211,28 @@ export interface AnalyticsPoint {
   posts: number;
   comments: number;
   messages: number;
+  reactions: number;
+  reports: number;
+}
+
+export interface TrendSignal {
+  id: string;
+  target_type: 'post' | 'hashtag' | 'user';
+  target_id: string | null;
+  target_key: string | null;
+  weight: number;
+  reason: string;
+  expires_at: string;
+  created_by: string;
+}
+
+export interface TrendSignalInput {
+  target_type: 'post' | 'hashtag' | 'user';
+  target_id?: string | null;
+  target_key?: string | null;
+  weight: number;
+  reason: string;
+  hours: number;
 }
 
 export interface AdminAnalytics {

@@ -19,6 +19,7 @@ import {
   ModerationHistory,
   PlatformSettings,
   SystemPanel,
+  TrendPanel,
 } from './AdminDashboard';
 
 export function AdminPage() {
@@ -86,7 +87,8 @@ export function AdminPage() {
 
       <AdminTabs tab={tab} onChange={setTab} />
 
-      {tab === 'overview' ? <AdminOverview /> : null}
+      {tab === 'overview' ? <AdminOverview onOpenTrend={() => setTab('trend')} /> : null}
+      {tab === 'trend' ? <TrendPanel /> : null}
       {tab === 'moderation' ? <ModerationHistory /> : null}
             {tab === 'settings' ? (
         <div className="space-y-4">

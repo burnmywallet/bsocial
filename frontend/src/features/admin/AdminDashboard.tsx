@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Activity, BarChart3, Database, Flag, HardDrive, Mail, Settings2, ShieldAlert } from 'lucide-react';
+import { Activity, BarChart3, Database, Flag, Flame, HardDrive, Mail, Settings2, ShieldAlert } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { EmailSettingsInput, EmailTestResult } from '@/lib/types';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -21,53 +22,51 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
+type SeriesKey = 'users' | 'posts' | 'comments' | 'reactions' | 'reports';
+
+const SERIES: { key: SeriesKey; label: string; color: string }[] = [
+  { key: 'users', label: 'admin.newAccounts', color: 'var(--primary)' },
+  { key: 'posts', label: 'admin.posts', color: '#ff7a2f' },
+  { key: 'comments', label: 'admin.comments', color: '#22d3ee' },
+  { key: 'reactions', label: 'admin.reactions', color: '#a3e635' },
+  { key: 'reports', label: 'admin.reportsSeries', color: '#f87171' },
+];
+
 /**
- * A fourteen-day bar chart drawn from the analytics endpoint.
+ * A bar chart drawn from the analytics endpoint, one series at a time.
  *
  * No chart library: the series is small, and an SVG of real numbers keeps the bundle
- * honest. An empty day is a zero-height bar, not a gap.
+ * honest. An empty day is a zero-height bar, not a gap. One series at a time is a choice,
+ * not a shortcut: five series on fourteen days is a thicket nobody can read.
  */
-function SignupChart({ points }: { points: { day: string; users: number; posts: number }[] }) {
+function TrendChart({ points, series }: { points: (Record<SeriesKey, number> & { day: string })[]; series: SeriesKey }) {
   const { t } = useI18n();
-  const max = Math.max(1, ...points.map((point) => Math.max(point.users, point.posts)));
+  const values = points.map((point) => point[series] ?? 0);
+  const max = Math.max(1, ...values);
   const width = 100;
   const slot = width / Math.max(1, points.length);
+  const colour = SERIES.find((item) => item.key === series)?.color ?? 'var(--primary)';
   return (
     <div className="mt-3">
-      <svg viewBox={`0 0 ${width} 34`} className="h-32 w-full" role="img" aria-label={t('admin.chartLabel')}>
-        {points.map((point, index) => {
-          const usersHeight = (point.users / max) * 30;
-          const postsHeight = (point.posts / max) * 30;
+      <svg viewBox={`0 0 ${width} 34`} className="h-36 w-full" role="img" aria-label={t('admin.chartLabel')}>
+        {values.map((value, index) => {
+          const height = (value / max) * 30;
           return (
-            <g key={point.day}>
-              <rect
-                x={index * slot + slot * 0.15}
-                y={32 - usersHeight}
-                width={slot * 0.32}
-                height={usersHeight}
-                rx={0.6}
-                fill="var(--primary)"
-              />
-              <rect
-                x={index * slot + slot * 0.52}
-                y={32 - postsHeight}
-                width={slot * 0.32}
-                height={postsHeight}
-                rx={0.6}
-                fill="#ff7a2f"
-              />
-            </g>
+            <rect
+              key={index}
+              x={index * slot + slot * 0.18}
+              y={32 - height}
+              width={slot * 0.64}
+              height={Math.max(height, value > 0 ? 0.8 : 0)}
+              rx={0.6}
+              fill={colour}
+            />
           );
         })}
       </svg>
-      <div className="flex items-center gap-4 text-[11px] text-muted">
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm" style={{ background: 'var(--primary)' }} />
-          {t('admin.newAccounts')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-[#ff7a2f]" />
-          {t('admin.posts')}
+      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
+        <span className="font-medium text-body">
+          {t('admin.chartPeak')}: {max}
         </span>
         <span className="ms-auto">
           {points[0]?.day} → {points[points.length - 1]?.day}
@@ -77,8 +76,9 @@ function SignupChart({ points }: { points: { day: string; users: number; posts: 
   );
 }
 
-export function AdminOverview() {
-  const { t, formatNumber } = useI18n();
+export function AdminOverview({ onOpenTrend }: { onOpenTrend?: () => void } = {}) {
+  const { t, formatNumber, formatDateTime } = useI18n();
+  const [series, setSeries] = useState<SeriesKey>('users');
   const overview = useQuery({ queryKey: ['admin-overview'], queryFn: () => api.admin.overview() });
   const analytics = useQuery({ queryKey: ['admin-analytics'], queryFn: () => api.admin.analytics(14) });
 
@@ -93,11 +93,58 @@ export function AdminOverview() {
           <Activity className="h-4 w-4" />
           {t('admin.growth')}
         </h2>
+        <div className="mt-3 flex flex-wrap gap-1">
+          {SERIES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setSeries(item.key)}
+              aria-pressed={series === item.key}
+              className={`btn btn-sm ${series === item.key ? 'btn-primary' : 'btn-secondary'}`}
+            >
+              <span className="inline-block h-2 w-2 rounded-sm" style={{ background: item.color }} />
+              {t(item.label)}
+            </button>
+          ))}
+        </div>
         {analytics.data ? (
-          <SignupChart points={analytics.data.points} />
+          <TrendChart points={analytics.data.points} series={series} />
         ) : (
           <Skeleton className="mt-3 h-32 w-full" />
         )}
+      </section>
+
+      <section className="card p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Flame className="h-4 w-4" />
+            {t('admin.trendNow')}
+          </h2>
+          {onOpenTrend ? (
+            <button type="button" className="text-xs text-[color:var(--primary-text)]" onClick={onOpenTrend}>
+              {t('admin.manageTrend')}
+            </button>
+          ) : null}
+        </div>
+        {data.trend_top.length === 0 ? (
+          <p className="mt-2 text-xs text-muted">{t('admin.trendEmpty')}</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {data.trend_top.map((signal) => (
+              <li key={`${signal.target_type}-${signal.label}`} className="flex items-center gap-3 text-xs">
+                <Badge tone={signal.weight > 0 ? 'success' : 'danger'}>
+                  {signal.weight > 0 ? `+${signal.weight}` : signal.weight}
+                </Badge>
+                <span className="font-medium">{signal.label}</span>
+                <span className="text-muted">{signal.target_type}</span>
+                <span className="ms-auto text-muted">{formatDateTime(signal.expires_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-[11px] text-muted">
+          {data.trend_active} {t('admin.trendActive')}
+        </p>
       </section>
 
       <section className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -112,6 +159,7 @@ export function AdminOverview() {
         <Stat label={t('admin.messages')} value={formatNumber(data.total_messages)} />
         <Stat label={t('admin.reels')} value={formatNumber(data.total_reels)} />
         <Stat label={t('admin.stories')} value={formatNumber(data.total_stories)} />
+        <Stat label={t('admin.reactions')} value={formatNumber(data.total_reactions)} />
         <Stat label={t('admin.storage')} value={formatBytes(data.media_storage_bytes)} />
       </section>
 
@@ -541,6 +589,188 @@ export function SystemPanel() {
   );
 }
 
+
+/**
+ * The weights in force, and the form that sets one.
+ *
+ * A weight is a lift or a hold-down with an expiry and a reason. It never becomes a
+ * permanent flag, so this screen is a list of decisions with dates on them.
+ */
+export function TrendPanel() {
+  const { t, formatDateTime } = useI18n();
+  const { push } = useToast();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({
+    target_type: 'hashtag' as 'post' | 'hashtag' | 'user',
+    target: '',
+    weight: '30',
+    reason: '',
+    hours: '72',
+  });
+
+  const signals = useQuery({ queryKey: ['admin-trend'], queryFn: () => api.admin.trend() });
+
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['admin-trend'] });
+    await queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
+  };
+
+  const setSignal = useMutation({
+    mutationFn: () =>
+      api.admin.setTrend({
+        target_type: form.target_type,
+        target_key: form.target_type === 'hashtag' ? form.target.trim().replace(/^#/, '').toLowerCase() : null,
+        target_id: form.target_type === 'hashtag' ? null : form.target.trim(),
+        weight: Number(form.weight),
+        reason: form.reason.trim(),
+        hours: Number(form.hours),
+      }),
+    onSuccess: async () => {
+      setForm({ ...form, target: '', reason: '' });
+      await invalidate();
+      push(t('admin.trendSaved'), 'success');
+    },
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
+  });
+
+  const clear = useMutation({
+    mutationFn: (id: string) => api.admin.clearTrend(id),
+    onSuccess: async () => {
+      await invalidate();
+      push(t('admin.trendCleared'), 'success');
+    },
+    onError: (error) => push(errorMessage(error, t, 'common.error'), 'error'),
+  });
+
+  return (
+    <div className="space-y-4">
+      <section className="card p-5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Flame className="h-4 w-4" />
+          {t('admin.trendSet')}
+        </h2>
+        <p className="mt-1 text-xs text-muted">{t('admin.trendHint')}</p>
+        <form
+          className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSignal.mutate();
+          }}
+        >
+          <label className="text-xs">
+            <span className="mb-1 block text-muted">{t('admin.trendTarget')}</span>
+            <select
+              className="input w-full"
+              value={form.target_type}
+              onChange={(event) => setForm({ ...form, target_type: event.target.value as typeof form.target_type })}
+            >
+              <option value="hashtag">{t('admin.trendHashtag')}</option>
+              <option value="post">{t('admin.trendPost')}</option>
+              <option value="user">{t('admin.trendUser')}</option>
+            </select>
+          </label>
+          <label className="text-xs">
+            <span className="mb-1 block text-muted">
+              {form.target_type === 'hashtag' ? t('admin.trendHashtagLabel') : t('admin.trendId')}
+            </span>
+            <input
+              className="input w-full"
+              value={form.target}
+              onChange={(event) => setForm({ ...form, target: event.target.value })}
+              required
+            />
+          </label>
+          <label className="text-xs">
+            <span className="mb-1 block text-muted">{t('admin.trendWeight')}</span>
+            <input
+              className="input w-full"
+              type="number"
+              min={-100}
+              max={100}
+              value={form.weight}
+              onChange={(event) => setForm({ ...form, weight: event.target.value })}
+              required
+            />
+          </label>
+          <label className="text-xs">
+            <span className="mb-1 block text-muted">{t('admin.trendReason')}</span>
+            <input
+              className="input w-full"
+              value={form.reason}
+              onChange={(event) => setForm({ ...form, reason: event.target.value })}
+              required
+            />
+          </label>
+          <label className="text-xs">
+            <span className="mb-1 block text-muted">{t('admin.trendHours')}</span>
+            <div className="flex gap-2">
+              <input
+                className="input w-full"
+                type="number"
+                min={1}
+                max={720}
+                value={form.hours}
+                onChange={(event) => setForm({ ...form, hours: event.target.value })}
+                required
+              />
+              <Button size="sm" type="submit" loading={setSignal.isPending}>
+                {t('common.save')}
+              </Button>
+            </div>
+          </label>
+        </form>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="text-sm font-semibold">{t('admin.trendCurrent')}</h2>
+        {signals.isLoading ? <Skeleton className="mt-3 h-16 w-full" /> : null}
+        {signals.data && signals.data.length === 0 ? (
+          <p className="mt-2 text-xs text-muted">{t('admin.trendEmpty')}</p>
+        ) : null}
+        {signals.data && signals.data.length > 0 ? (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-2 text-start font-medium">{t('admin.trendTarget')}</th>
+                  <th className="py-2 text-start font-medium">{t('admin.trendWeight')}</th>
+                  <th className="py-2 text-start font-medium">{t('admin.trendReason')}</th>
+                  <th className="py-2 text-start font-medium">{t('admin.trendExpires')}</th>
+                  <th className="py-2 text-start font-medium">{t('admin.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {signals.data.map((signal) => (
+                  <tr key={signal.id} className="border-t">
+                    <td className="py-2">
+                      <Badge tone="accent">{signal.target_type}</Badge>{' '}
+                      <span className="font-medium">
+                        {signal.target_type === 'hashtag' ? `#${signal.target_key}` : signal.target_id}
+                      </span>
+                    </td>
+                    <td className="py-2">
+                      <Badge tone={signal.weight > 0 ? 'success' : 'danger'}>
+                        {signal.weight > 0 ? `+${signal.weight}` : signal.weight}
+                      </Badge>
+                    </td>
+                    <td className="py-2 text-muted">{signal.reason}</td>
+                    <td className="py-2 text-muted">{formatDateTime(signal.expires_at)}</td>
+                    <td className="py-2">
+                      <Button size="sm" variant="ghost" onClick={() => clear.mutate(signal.id)}>
+                        {t('admin.trendClear')}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
 export function AdminTabs({
   tab,
   onChange,
@@ -552,6 +782,7 @@ export function AdminTabs({
   const tabs: { value: string; label: string; icon: React.ReactNode }[] = [
     { value: 'overview', label: t('admin.overview'), icon: <BarChart3 className="h-4 w-4" /> },
     { value: 'users', label: t('admin.users'), icon: <Activity className="h-4 w-4" /> },
+    { value: 'trend', label: t('admin.trendTab'), icon: <Flame className="h-4 w-4" /> },
     { value: 'moderation', label: t('admin.moderationHistory'), icon: <Flag className="h-4 w-4" /> },
     { value: 'settings', label: t('admin.platformSettings'), icon: <Settings2 className="h-4 w-4" /> },
     { value: 'system', label: t('admin.health'), icon: <Database className="h-4 w-4" /> },

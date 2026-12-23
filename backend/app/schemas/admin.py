@@ -35,6 +35,15 @@ class AdminStats(BaseModel):
     media_storage_bytes: int
 
 
+class TrendTopOut(BaseModel):
+    """One live weight, described well enough to read without opening anything else."""
+
+    target_type: str
+    label: str
+    weight: int
+    expires_at: datetime
+
+
 class Overview(BaseModel):
     """Everything the dashboard's front page shows, in one request."""
 
@@ -57,6 +66,9 @@ class Overview(BaseModel):
     reports_total: int
     media_storage_bytes: int
     media_files: int
+    total_reactions: int
+    trend_active: int
+    trend_top: list[TrendTopOut]
 
 
 class AnalyticsPoint(BaseModel):
@@ -65,6 +77,8 @@ class AnalyticsPoint(BaseModel):
     posts: int
     comments: int
     messages: int
+    reactions: int
+    reports: int
 
 
 class Analytics(BaseModel):
