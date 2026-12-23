@@ -87,6 +87,12 @@ def create_post(db: Session, author: User, payload: PostCreate) -> Post:
     permissions.require(db, author, permissions.Capability.CREATE, container=container)
     _word_filter(db, author, payload.body)
 
+    from app.services import platform_settings
+
+    limit = int(platform_settings.get(db, "post_media_limit"))
+    if len(payload.media_ids) > limit:
+        raise ValidationError(f"A post can carry {limit} attachments")
+
     media_rows: list[MediaFile] = []
     for media_id in payload.media_ids:
         media = db.get(MediaFile, media_id)

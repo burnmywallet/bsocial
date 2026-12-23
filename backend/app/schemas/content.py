@@ -31,7 +31,8 @@ class PostCreate(BaseModel):
     background: str | None = Field(default=None, max_length=40)
     link_url: str | None = Field(default=None, max_length=500)
     location: str | None = Field(default=None, max_length=120)
-    media_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    # The ceiling is a platform setting, checked in the service so the owner can move it.
+    media_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
     sticker_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("body")
