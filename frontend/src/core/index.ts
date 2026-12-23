@@ -11,3 +11,10 @@ export {
 export { log, setLogLevel } from './logger';
 export { getAccessToken, refreshSession, setAccessToken, setRefreshHandler, subscribeToSession } from './session';
 export { request, type RequestOptions } from './http';
+export {
+  clearReauthToken,
+  getReauthToken,
+  requestReauth,
+  setReauthPrompt,
+  setReauthToken,
+} from './reauth';

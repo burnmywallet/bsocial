@@ -1,6 +1,7 @@
 import { apiRoot, config } from './config';
 import { ApiError, NetworkError, RequestTimeoutError } from './errors';
 import { log } from './logger';
+import { getReauthToken, requestReauth } from './reauth';
 import { getAccessToken, refreshSession } from './session';
 
 export interface RequestOptions {
@@ -44,6 +45,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const headers: Record<string, string> = { accept: 'application/json', ...(options.headers ?? {}) };
   const token = auth ? getAccessToken() : null;
   if (token) headers.authorization = `Bearer ${token}`;
+  // A confirmation the person already gave rides along; the server ignores it unless the
+  // action needs one and it is still fresh.
+  const reauth = auth ? getReauthToken() : null;
+  if (reauth) headers['x-reauth-token'] = reauth;
 
   let payload: BodyInit | undefined;
   if (formData) {
@@ -92,7 +97,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   if (!response.ok) {
-    throw await parseError(response);
+    const error = await parseError(response);
+    // The server wants the password again before it will do this. Ask once, then retry
+    // with the confirmation; a second refusal is shown to the person as it came.
+    if (error.code === 'reauth_required' && auth && options.retry !== false) {
+      const confirmed = await requestReauth();
+      if (confirmed) return request<T>(path, { ...options, retry: false });
+    }
+    throw error;
   }
   if (response.status === 204) return undefined as T;
   const contentType = response.headers.get('content-type') ?? '';

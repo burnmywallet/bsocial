@@ -6,6 +6,7 @@ import { App } from './App';
 import { I18nProvider } from './i18n';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider } from './features/auth/AuthProvider';
+import { ReauthProvider } from './features/auth/ReauthProvider';
 import { ToastProvider } from './components/ui/Toast';
 import { ContextMenuProvider } from './components/ui/ContextMenu';
 import { ReportProvider } from './features/moderation/ReportProvider';
@@ -28,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
             <AuthProvider>
+              <ReauthProvider>
               <ToastProvider>
                 <ReportProvider>
                   <ContextMenuProvider>
@@ -35,6 +37,7 @@ createRoot(document.getElementById('root')!).render(
                   </ContextMenuProvider>
                 </ReportProvider>
               </ToastProvider>
+              </ReauthProvider>
             </AuthProvider>
           </BrowserRouter>
         </QueryClientProvider>

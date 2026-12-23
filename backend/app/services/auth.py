@@ -377,6 +377,19 @@ def set_password(db: Session, user: User, new_password: str, *, keep_session_id:
     email.send_email(db, to=user.email, subject=subject, body=body, meta={"purpose": "password_set"})
 
 
+def confirm_identity(db: Session, user: User, password: str, totp_code: str | None, *,
+                     ip: str | None = None, user_agent: str | None = None) -> None:
+    """Check the password (and the second factor when it is on) without changing anything."""
+    if not verify_password(password, user.password_hash):
+        _log_attempt(db, user=user, email_address=user.email, success=False, reason="reauth_failed",
+                     ip=ip, user_agent=user_agent)
+        raise UnauthorizedError("That password is not correct")
+    if not verify_second_factor(user, totp_code, db):
+        raise UnauthorizedError("That code is not correct")
+    audit.record(db, action="auth.reauthenticated", actor_id=user.id, target_type="user", target_id=user.id,
+                 ip_address=ip, user_agent=user_agent)
+
+
 def change_password(db: Session, user: User, current_password: str, new_password: str, *,
                     keep_session_id: uuid.UUID | None = None, ip: str | None = None,
                     user_agent: str | None = None) -> None:
